@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScamShield Call Coach</title>
+<style>
+:root{
+  --bg:#F4F7F8; --surface:#fff; --fg:#14212B; --muted:#586873; --line:#CBD5DB; --accent:#0F6E66; --accent-fg:#fff;
+  --red:#C62F3A; --red-fg:#fff; --red-soft:#FBE5E7; --amber:#9A6200; --amber-soft:#FBEFD5; --green:#2A7A4B; --green-soft:#DFF1E6;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0E161C; --surface:#152028; --fg:#E6EEF2; --muted:#93A5B0; --line:#2A3A44; --accent:#4FC3B5; --accent-fg:#06201D;
+  --red:#E5484D; --red-fg:#fff; --red-soft:#3A1A1E; --amber:#E5B04B; --amber-soft:#35290F; --green:#62C28A; --green-soft:#14301F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:20px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;
+  padding:16px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+body.red{background:var(--red);color:var(--red-fg)}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:1.4rem}
+a{color:inherit}
+.langs{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;font-size:.9rem;padding:8px 14px;border-radius:99px;border:2px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.card{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:18px}
+.btn{font:inherit;font-weight:700;border-radius:16px;border:3px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;padding:16px 20px;text-align:center}
+.btn:focus-visible,.chip:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.btn.big{min-height:84px;font-size:1.35rem}
+.btn.start{background:var(--red);border-color:var(--red);color:var(--red-fg);min-height:96px;font-size:1.4rem}
+.btn.yes{background:var(--red);border-color:var(--red);color:var(--red-fg)}
+.btn.no{background:var(--green);border-color:var(--green);color:#fff}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.q{font-size:1.5rem;font-weight:700;line-height:1.35;margin:0}
+.small{font-size:.9rem;color:var(--muted)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent);transition:width .25s}
+.result h2{font-size:2.2rem;line-height:1.1;margin:0;font-weight:900}
+.result .sub{font-size:1.25rem;margin:0}
+.steps{margin:0;padding-left:1.4rem;display:flex;flex-direction:column;gap:10px;font-size:1.2rem;font-weight:600}
+body.red .card.result{background:transparent;border:0;padding:4px 0;color:inherit}
+body.red .steps li{background:rgba(0,0,0,.22);border-radius:12px;padding:12px 14px;margin-left:-.4rem;list-style-position:inside}
+body.red .btn{background:#fff;color:#7d1017;border-color:#fff}
+body.red .small{color:#fff;opacity:.9}
+.amber-card{border:3px solid var(--amber);background:var(--amber-soft)}
+.green-card{border:3px solid var(--green);background:var(--green-soft)}
+.status{font-weight:600;border-radius:12px;padding:12px 14px;background:rgba(0,0,0,.2)}
+body:not(.red) .status{background:var(--surface);border:2px solid var(--line)}
+.loss{border:3px solid var(--amber);background:var(--amber-soft);color:var(--fg);border-radius:16px;padding:18px}
+.loss h3{margin:0 0 8px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row .btn{flex:1;min-width:200px}
+[hidden]{display:none!important}
+@media (max-width:420px){.answers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>📞 <span id="title">Call Coach</span></h1>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  </header>
+
+  <section id="intro" class="card">
+    <p style="margin:0" id="introText"></p>
+    <button class="btn start" id="start" type="button"></button>
+    <p class="small" style="margin:0" id="tip"></p>
+    <a class="small" href="/">← ScamShield home</a>
+  </section>
+
+  <section id="quiz" class="card" hidden>
+    <div class="bar" aria-hidden="true"><span id="barfill"></span></div>
+    <div class="small" id="progress"></div>
+    <p class="q" id="qtext" aria-live="polite"></p>
+    <div class="answers">
+      <button class="btn big yes" id="yes" type="button"></button>
+      <button class="btn big no" id="no" type="button"></button>
+    </div>
+    <button class="chip" id="back" type="button" style="align-self:flex-start"></button>
+  </section>
+
+  <section id="result" class="card result" hidden aria-live="assertive">
+    <h2 id="headline"></h2>
+    <p class="sub" id="sub"></p>
+    <ol class="steps" id="steps"></ol>
+    <div class="status" id="famstatus" hidden></div>
+    <div class="row">
+      <button class="btn" id="speak" type="button"></button>
+      <button class="btn" id="tell" type="button" hidden></button>
+    </div>
+    <button class="btn" id="lostbtn" type="button"></button>
+    <div class="loss" id="loss" hidden><h3 id="losstitle"></h3><ol class="steps" id="losssteps" style="font-weight:500;font-size:1.05rem"></ol></div>
+    <button class="btn" id="again" type="button"></button>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let C = null, lang = "en", idx = 0, answers = {}, last = null, audioEl = null;
+let saved = null; try { saved = localStorage.getItem("cc-lang"); } catch (e) {}
+const nav = (navigator.language || "").toLowerCase();
+lang = saved || (nav.startsWith("ms") ? "ms" : nav.startsWith("zh") ? "zh" : "en");
+
+async function load(l){
+  C = await (await fetch("/api/coach/content?lang=" + l)).json(); lang = C.lang;
+  try { localStorage.setItem("cc-lang", lang); } catch (e) {}
+  document.documentElement.lang = lang;
+  const u = C.ui;
+  $("title").textContent = u.title; $("introText").textContent = u.intro; $("start").textContent = u.start; $("tip").textContent = u.tip;
+  $("yes").textContent = u.yes; $("no").textContent = u.no; $("back").textContent = u.back;
+  $("speak").textContent = u.reading; $("tell").textContent = u.tell; $("lostbtn").textContent = u.lost; $("again").textContent = u.again;
+  $("losstitle").textContent = C.loss.title; $("losssteps").replaceChildren(...C.loss.steps.map(t => li(t)));
+  $("langs").replaceChildren(...Object.entries(C.languages).map(([k, name]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", k === lang);
+    b.onclick = () => { load(k).then(() => { if (!$("quiz").hidden) renderQ(); if (!$("result").hidden) assess(); }); }; return b; }));
+}
+function li(t){ const e = document.createElement("li"); e.textContent = t; return e; }
+function show(which){ ["intro","quiz","result"].forEach(s => $(s).hidden = s !== which); document.body.classList.toggle("red", which === "result" && last && last.level === "red"); window.scrollTo(0, 0); }
+
+function renderQ(){
+  const q = C.questions[idx];
+  $("qtext").textContent = q.text;
+  $("progress").textContent = C.ui.progress.replace("{n}", idx + 1).replace("{total}", C.questions.length);
+  $("barfill").style.width = (idx / C.questions.length * 100) + "%";
+  $("back").style.visibility = idx === 0 ? "hidden" : "visible";
+}
+$("start").onclick = () => { idx = 0; answers = {}; last = null; show("quiz"); renderQ(); };
+function answer(v){
+  const q = C.questions[idx]; answers[q.id] = v;
+  if ((v && q.hard) || idx === C.questions.length - 1) { assess(); return; }   // a yes on a decisive question ends the quiz at once
+  idx++; renderQ();
+}
+$("yes").onclick = () => answer(true);
+$("no").onclick = () => answer(false);
+$("back").onclick = () => { if (idx > 0) { idx--; delete answers[C.questions[idx].id]; renderQ(); } };
+
+async function assess(){
+  const r = await fetch("/api/coach/assess", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({answers, lang})});
+  last = await r.json();
+  $("headline").textContent = last.headline; $("sub").textContent = last.sub;
+  $("steps").replaceChildren(...last.steps.map(t => li(t)));
+  $("result").classList.toggle("amber-card", last.level === "amber"); $("result").classList.toggle("green-card", last.level === "green");
+  $("loss").hidden = true;
+  const f = last.family, st = $("famstatus");
+  if (last.level === "red") {
+    st.hidden = false;
+    st.textContent = "👨‍👩‍👧 " + (f.telegram_sent > 0 ? C.family.sent : f.alerted ? C.family.recorded : C.family.none);
+  } else st.hidden = true;
+  $("tell").hidden = last.level === "red";
+  $("speak").hidden = !last.speak_text;
+  show("result");
+  if (last.level === "red" && last.speak_text) say(true);
+}
+async function say(auto){
+  if (!last || !last.speak_text) return;
+  const b = $("speak"); if (!auto) b.disabled = true;
+  try {
+    const r = await fetch("/api/speak", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({text: last.speak_text, language: last.speak_lang})});
+    if (!r.ok) return;
+    if (audioEl) audioEl.pause();
+    audioEl = new Audio(URL.createObjectURL(await r.blob())); await audioEl.play();
+  } catch (e) { /* autoplay can be blocked; the button still works */ }
+  finally { b.disabled = false; }
+}
+$("speak").onclick = () => say(false);
+$("tell").onclick = async () => {
+  const yes = last.yes.join(", ") || "possible scam signs";
+  const r = await (await fetch("/api/family/alert", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({text: "On a phone call. Warning signs: " + yes, verdict: "suspicious", scam_type: "live phone call"})})).json();
+  const st = $("famstatus"); st.hidden = false;
+  st.textContent = "👨‍👩‍👧 " + (r.telegram_sent > 0 ? C.family.sent : r.alerted ? C.family.recorded : C.family.none);
+};
+$("lostbtn").onclick = () => { $("loss").hidden = !$("loss").hidden; if (!$("loss").hidden) $("loss").scrollIntoView({block:"nearest"}); };
+$("again").onclick = () => { if (audioEl) audioEl.pause(); last = null; show("intro"); };
+
+load(lang);
+</script>
+</body>
+</html>

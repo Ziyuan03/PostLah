@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E6B63">
+<title>ScamShield</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* One column app: top bar, scrolling screen, five-icon tab bar. Type is Atkinson Hyperlegible (made for low vision).
+   Red means danger only; green safe; amber "be careful"; teal is the app itself. */
+:root{
+  --bg:#EEF2F3; --surface:#FFFFFF; --ink:#12262F; --muted:#586A73; --line:#D3DDE1; --sunk:#F3F6F7;
+  --brand:#0E6B63; --brand-ink:#FFFFFF; --brand-soft:#DCEFEC;
+  --red:#C42B36; --red-ink:#FFFFFF; --red-soft:#FBE4E6;
+  --amber:#8A5600; --amber-soft:#FBEDD0; --green:#25774A; --green-soft:#DCF0E3;
+  --shadow:0 20px 50px rgba(8,28,36,.16);
+  --font:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI','PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A1217; --surface:#13212A; --ink:#E8F0F3; --muted:#93A6AF; --line:#27383F; --sunk:#0F1B22;
+  --brand:#4FC3B5; --brand-ink:#04211E; --brand-soft:#123631;
+  --red:#E5484D; --red-soft:#3B1B1F; --amber:#E7B24D; --amber-soft:#35290F; --green:#62C28A; --green-soft:#142F20;
+  --shadow:0 20px 50px rgba(0,0,0,.5); color-scheme:dark}}
+*{box-sizing:border-box}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 var(--font)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit}
+[hidden]{display:none!important}
+svg.i{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+
+.app{position:relative;margin:0 auto;max-width:520px;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);overflow:hidden}
+@media (min-width:560px){body{padding:20px 0}.app{height:calc(100% - 0px);border-radius:28px;box-shadow:var(--shadow);border:1px solid var(--line)}}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.15rem}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center}
+.logo svg{width:20px;height:20px}
+.tools{display:flex;gap:6px}
+.pill{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 12px;font-weight:700;min-height:38px;min-width:46px;font-size:.88rem}
+.screens{overflow-y:auto;overflow-x:hidden;padding:6px max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px));scroll-behavior:smooth}
+.screen{display:none;flex-direction:column;gap:14px}
+.screen.on{display:flex}
+h1,h2,h3{margin:0;line-height:1.2}
+h1{font-size:1.6rem}h2{font-size:1.15rem}h3{font-size:1.02rem}
+.sub{color:var(--muted);margin:0}
+.note{font-size:.88rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.protect{display:flex;gap:12px;align-items:center;border-radius:18px;padding:14px;border:2px solid var(--green);background:var(--green-soft)}
+.protect.warn{border-color:var(--amber);background:var(--amber-soft)}
+.protect .ic{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
+.protect.warn .ic{background:var(--amber);color:#fff}
+.protect b{display:block}
+.sos{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--red);color:var(--red-ink);border:0;border-radius:20px;padding:18px;min-height:90px;font-weight:700;font-size:1.15rem;box-shadow:0 8px 18px rgba(196,43,54,.28)}
+.sos small{display:block;font-weight:400;font-size:.9rem;opacity:.95}
+.sos .ic{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none}
+.sos .ic svg{width:27px;height:27px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:14px;text-align:left;min-height:108px;font-weight:700}
+.tile .ic{width:40px;height:40px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.tile small{font-weight:400;color:var(--muted);font-size:.85rem;line-height:1.3}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item b{display:block;word-break:break-word}
+.tag{font-size:.78rem;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.tag.r{background:var(--red-soft);color:var(--red)}.tag.g{background:var(--green-soft);color:var(--green)}.tag.a{background:var(--amber-soft);color:var(--amber)}.tag.u{background:var(--sunk);color:var(--muted)}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunk);border:1.5px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:10px;padding:10px 4px;font-weight:700;display:flex;gap:6px;align-items:center;justify-content:center;min-height:48px;color:var(--muted);font-size:.95rem}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.16)}
+
+textarea,input[type=text]{width:100%;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:12px}
+textarea{min-height:140px;resize:vertical}
+.btn{color:var(--ink);border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:13px 16px;font-weight:700;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-size:1.05rem}
+.btn.red{background:var(--red);border-color:var(--red);color:var(--red-ink)}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.small{min-height:44px;padding:8px 16px;font-size:.92rem;border-radius:12px;white-space:nowrap}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-size:.92rem;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:24px 12px;text-align:center;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--sunk);cursor:pointer;width:100%}
+.drop img{max-width:100%;max-height:220px;border-radius:12px}
+.micbtn{width:104px;height:104px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;margin:4px auto;box-shadow:0 0 0 10px var(--red-soft)}
+.micbtn.on{animation:ring 1.3s infinite}
+.micbtn svg{width:44px;height:44px}
+@keyframes ring{50%{box-shadow:0 0 0 20px transparent}}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--green);transition:width .08s}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:.97rem}
+.consent input{width:26px;height:26px;margin-top:2px;accent-color:var(--brand);flex:none}
+.err{background:var(--amber-soft);border:2px solid var(--amber);border-radius:14px;padding:12px 14px}
+
+.verdict{border-radius:20px;border:2.5px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--surface)}
+.verdict.scam{border-color:var(--red);background:var(--red-soft)}.verdict.suspicious{border-color:var(--amber);background:var(--amber-soft)}.verdict.safe{border-color:var(--green);background:var(--green-soft)}
+.verdict.scam .meter span{background:var(--red)}.verdict.suspicious .meter span{background:var(--amber)}.verdict.safe .meter span{background:var(--green)}
+.verdict h2{font-size:1.35rem}
+.verdict.scam h2{color:var(--red)}.verdict.suspicious h2{color:var(--amber)}.verdict.safe h2{color:var(--green)}
+.verdict .reply{font-size:1.1rem;margin:0;white-space:pre-line}
+ol.steps,ul.plain{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:6px}
+.flags{display:flex;flex-wrap:wrap;gap:6px}
+.heard{font-style:italic;word-break:break-word}
+
+.status{display:flex;align-items:center;gap:12px;border:2.5px solid var(--green);background:var(--green-soft);border-radius:16px;padding:14px}
+.status.amber{border-color:var(--amber);background:var(--amber-soft)}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--green);animation:pulse 1.4s infinite;flex:none}
+.status.amber .dot{background:var(--amber)}
+@keyframes pulse{50%{opacity:.3}}
+.tx{background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:12px;font-style:italic;min-height:84px;font-size:.95rem;word-break:break-word}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--brand);transition:width .25s}
+.q{font-size:1.35rem;font-weight:700;line-height:1.3;margin:0}
+
+.takeover{position:absolute;inset:0;background:var(--red);color:var(--red-ink);display:none;flex-direction:column;gap:14px;overflow-y:auto;z-index:20;
+  padding:calc(26px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+.takeover.on{display:flex}
+.takeover h2{font-size:2.3rem;line-height:1.08;font-weight:700}
+.takeover ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.takeover li{counter-increment:s;background:rgba(0,0,0,.24);border-radius:14px;padding:12px 14px 12px 50px;position:relative;font-weight:700;font-size:1.08rem}
+.takeover li::before{content:counter(s);position:absolute;left:12px;top:11px;width:27px;height:27px;border-radius:50%;background:#fff;color:#7A1018;display:grid;place-items:center;font-size:.95rem}
+.takeover .ok{background:rgba(0,0,0,.24);border-radius:14px;padding:12px 14px;font-weight:700;display:flex;gap:10px;align-items:center}
+.takeover .btn{background:#fff;color:#7A1018;border-color:#fff}
+.takeover .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.75)}
+.takeover .loss{background:var(--amber-soft);color:var(--ink);border-radius:16px;padding:16px}
+.takeover .loss h3{margin-bottom:8px}
+
+.tabbar{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(6px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+.tab{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;font-size:.78rem;font-weight:700;color:var(--muted);min-height:64px}
+.tab .pillbg{width:54px;height:32px;border-radius:99px;display:grid;place-items:center}
+.tab[aria-current="page"]{color:var(--brand)}
+.tab[aria-current="page"] .pillbg{background:var(--brand-soft)}
+.tab.call .pillbg{color:var(--red)}
+.tab.call[aria-current="page"]{color:var(--red)}
+.tab.call[aria-current="page"] .pillbg{background:var(--red-soft)}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--sunk);border-radius:14px;padding:12px 6px;text-align:center}
+.stat b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:.78rem;line-height:1.2;display:block}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;flex:none}
+.alertcard{border:2px solid var(--red);background:var(--red-soft);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.linkbox{background:var(--sunk);border-radius:12px;padding:10px 12px;word-break:break-all;font-size:.9rem}
+.hot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hot a{font-weight:700;font-size:1.3rem;color:var(--brand);text-decoration:none}
+@media (prefers-reduced-motion:reduce){.dot,.micbtn.on{animation:none}.screens{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.2c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l1.6 4.2-2.1 1.4a11 11 0 005.9 5.9l1.4-2.1L20 15v4a1.5 1.5 0 01-1.6 1.5C10.5 20 4 13.5 3.5 5.6A1.5 1.5 0 015 4z"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.6.2 4.5 2.3 4.5 5.3"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></symbol>
+  <symbol id="image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></symbol>
+  <symbol id="text" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></symbol>
+  <symbol id="ear" viewBox="0 0 24 24"><path d="M8 9a4 4 0 118 0c0 2-1.5 2.8-2.4 4-.8 1-.6 2.2-1.6 3.2a2.5 2.5 0 01-4-1"/><path d="M5 9a7 7 0 0114 0"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 011-1h9"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M8 11l7-4M8 13l7 4"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="appbar">
+    <div class="brand"><span class="logo"><svg class="i"><use href="#shield"/></svg></span><span>ScamShield</span></div>
+    <div class="tools">
+      <button class="pill" id="langBtn" type="button"></button>
+      <button class="pill" id="sizeBtn" type="button">Aa</button>
+    </div>
+  </header>
+
+  <main class="screens" id="screens">
+
+    <!-- HOME -->
+    <section class="screen on" id="s-home">
+      <div><h1 id="hGreet"></h1><p class="sub" data-i18n="homeSub"></p></div>
+      <div class="protect" id="protect"><span class="ic"><svg class="i"><use href="#shield"/></svg></span>
+        <div class="grow"><b id="protTitle"></b><span id="protSub" class="note" style="color:var(--ink)"></span></div>
+        <button class="btn small" id="protBtn" type="button" hidden data-i18n="protNoBtn"></button></div>
+      <button class="sos" type="button" id="sosBtn"><span class="ic"><svg class="i"><use href="#phone"/></svg></span>
+        <span><span data-i18n="sos"></span><small data-i18n="sosSub"></small></span></button>
+      <div class="grid2">
+        <button class="tile" type="button" data-go="check" data-seg="text"><span class="ic"><svg class="i"><use href="#msg"/></svg></span><span data-i18n="tileCheck"></span><small data-i18n="tileCheckSub"></small></button>
+        <button class="tile" type="button" data-go="check" data-seg="voice"><span class="ic"><svg class="i"><use href="#mic"/></svg></span><span data-i18n="tileVoice"></span><small data-i18n="tileVoiceSub"></small></button>
+        <button class="tile" type="button" data-go="call" data-seg="guard"><span class="ic"><svg class="i"><use href="#ear"/></svg></span><span data-i18n="tileGuard"></span><small data-i18n="tileGuardSub"></small></button>
+        <button class="tile" type="button" data-go="family"><span class="ic"><svg class="i"><use href="#people"/></svg></span><span data-i18n="tileFamily"></span><small data-i18n="tileFamilySub"></small></button>
+      </div>
+      <div class="card"><h2 data-i18n="recent"></h2><div class="list" id="recentList"></div></div>
+    </section>
+
+    <!-- CHECK -->
+    <section class="screen" id="s-check">
+      <div><h1 data-i18n="checkTitle"></h1><p class="sub" data-i18n="checkSub"></p></div>
+      <div class="seg" role="tablist" id="seg-check">
+        <button type="button" role="tab" data-seg="text" aria-selected="true"><svg class="i"><use href="#text"/></svg><span data-i18n="segText"></span></button>
+        <button type="button" role="tab" data-seg="shot" aria-selected="false"><svg class="i"><use href="#image"/></svg><span data-i18n="segShot"></span></button>
+        <button type="button" role="tab" data-seg="voice" aria-selected="false"><svg class="i"><use href="#mic"/></svg><span data-i18n="segVoice"></span></button>
+      </div>
+      <div id="p-text" class="pane card"><textarea id="msgText" data-i18n-ph="textPh" aria-label="Message"></textarea></div>
+      <div id="p-shot" class="pane card" hidden>
+        <label class="drop" for="shotFile" id="shotDrop"><svg class="i" style="width:34px;height:34px"><use href="#image"/></svg><b style="color:var(--ink)" data-i18n="shotChoose"></b><span data-i18n="shotHint"></span></label>
+        <input type="file" id="shotFile" accept="image/*" hidden>
+      </div>
+      <div id="p-voice" class="pane card" hidden style="text-align:center">
+        <button class="micbtn" type="button" id="micBtn"><svg class="i"><use href="#mic"/></svg></button>
+        <b id="micText"></b>
+        <div class="meter" aria-hidden="true"><span id="micLevel"></span></div>
+        <audio id="player" controls hidden style="width:100%"></audio>
+        <div class="note" data-i18n="voiceHint"></div>
+        <label class="btn small" for="audioFile" style="align-self:center"><span data-i18n="voiceFile"></span></label>
+        <input type="file" id="audioFile" accept="audio/*" hidden>
+      </div>
+      <div class="err" id="checkErr" role="alert" hidden></div>
+      <button class="btn primary" id="checkNow" type="button"></button>
+
+      <div id="result" class="verdict" hidden aria-live="polite">
+        <div class="row"><svg class="i" id="vIcon" style="width:30px;height:30px"><use href="#warn"/></svg><h2 id="vHead"></h2></div>
+        <div id="vHeardBox" hidden><div class="note" data-i18n="heardLabel"></div><div class="heard" id="vHeard"></div></div>
+        <p class="reply" id="vReply"></p>
+        <div class="meter" aria-hidden="true"><span id="vMeter"></span></div>
+        <div class="note" id="vSure"></div>
+        <div class="row wrap"><button class="btn grow" type="button" id="vSpeak"><svg class="i"><use href="#volume"/></svg><span data-i18n="readAloud"></span></button>
+          <button class="btn grow" type="button" id="vTell"><svg class="i"><use href="#people"/></svg><span data-i18n="tellFamily"></span></button></div>
+        <div class="note" id="vFam" hidden></div>
+        <h3 data-i18n="whatToDo"></h3><ol class="steps" id="vSteps"></ol>
+        <h3 data-i18n="why"></h3><div class="flags" id="vFlags"></div>
+        <div class="note" id="vDegraded" hidden></div>
+        <button class="btn" type="button" id="vAgain" data-i18n="checkAnother"></button>
+      </div>
+    </section>
+
+    <!-- CALL -->
+    <section class="screen" id="s-call">
+      <div><h1 data-i18n="callTitle"></h1><p class="sub" data-i18n="callSub"></p></div>
+      <div class="seg" role="tablist" id="seg-call">
+        <button type="button" role="tab" data-seg="guard" aria-selected="true"><svg class="i"><use href="#ear"/></svg><span data-i18n="segGuard"></span></button>
+        <button type="button" role="tab" data-seg="coach" aria-selected="false"><svg class="i"><use href="#list"/></svg><span data-i18n="segCoach"></span></button>
+      </div>
+
+      <div id="p-guard" class="pane">
+        <div id="guardIdle" class="card">
+          <p style="margin:0" data-i18n="guardIntro"></p>
+          <ul class="plain"><li data-i18n-html="guardB1"></li><li data-i18n-html="guardB2"></li><li data-i18n-html="guardB3"></li></ul>
+          <label class="consent"><input type="checkbox" id="agree"><span data-i18n="guardConsent"></span></label>
+          <div class="err" id="guardErr" role="alert" hidden></div>
+          <button class="btn primary" id="startGuard" type="button" disabled><svg class="i"><use href="#mic"/></svg><span data-i18n="guardStart"></span></button>
+          <div id="demoRow" hidden>
+            <div class="note">Demo audio</div>
+            <div class="row wrap"><button class="chip" data-demo="call_scam_ms.wav" type="button">Police scam</button><button class="chip" data-demo="call_phish_zh.wav" type="button">Mandarin phishing</button><button class="chip" data-demo="call_novel_en.wav" type="button">Job-offer scam</button><button class="chip" data-demo="call_legit_ms.wav" type="button">Normal bank call</button></div>
+          </div>
+        </div>
+        <div id="guardLive" class="card" hidden>
+          <div class="status" id="gStatus"><span class="dot"></span><div><b id="gText"></b><div class="note" id="gSub" style="color:var(--ink)"></div></div></div>
+          <div class="meter" aria-hidden="true"><span id="gLevel"></span></div>
+          <div class="note" data-i18n="guardLevel"></div>
+          <div><div class="note" data-i18n="heardLabel"></div><div class="tx" id="gTx"></div></div>
+          <div id="gAmber" class="err" hidden><b id="gAmberHead"></b><ol class="steps" id="gAmberSteps" style="margin-top:6px"></ol></div>
+          <button class="btn" id="stopGuard" type="button" data-i18n="guardStop"></button>
+        </div>
+      </div>
+
+      <div id="p-coach" class="pane" hidden>
+        <div class="err" id="coachErr" role="alert" hidden style="margin-bottom:12px"></div>
+        <div id="coachIntro" class="card"><p style="margin:0" id="cIntro"></p><button class="btn red" id="cStart" type="button" style="min-height:72px;font-size:1.2rem"></button><p class="note" style="margin:0" id="cTip"></p></div>
+        <div id="coachQuiz" class="card" hidden>
+          <div class="bar" aria-hidden="true"><span id="cBar" style="width:0%"></span></div>
+          <div class="note" id="cProg"></div>
+          <p class="q" id="cQ" aria-live="polite"></p>
+          <div class="grid2"><button class="btn red" id="cYes" type="button" style="min-height:80px;font-size:1.4rem"></button><button class="btn green" id="cNo" type="button" style="min-height:80px;font-size:1.4rem"></button></div>
+          <button class="chip" id="cBack" type="button" style="align-self:flex-start"></button>
+        </div>
+        <div id="coachResult" class="verdict" hidden>
+          <h2 id="crHead"></h2><p class="reply" id="crSub"></p><ol class="steps" id="crSteps"></ol>
+          <div class="note" id="crFam" hidden></div>
+          <button class="btn" id="crTell" type="button"></button>
+          <button class="btn" id="crAgain" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAMILY -->
+    <section class="screen" id="s-family">
+      <div><h1 data-i18n="famTitle"></h1><p class="sub" data-i18n="famSub"></p></div>
+      <div class="card"><label for="myName" style="font-weight:700" data-i18n="famYourName"></label>
+        <div class="row"><input type="text" id="myName" maxlength="40" data-i18n-ph="famNamePh" autocomplete="name"><button class="btn small" id="saveName" type="button" data-i18n="save"></button></div></div>
+      <div class="card"><h2 data-i18n="famGuardians"></h2><div class="list" id="guardianList"></div>
+        <button class="btn primary" id="inviteBtn" type="button"><svg class="i"><use href="#plus"/></svg><span data-i18n="famInvite"></span></button>
+        <div id="inviteBox" hidden style="display:none;flex-direction:column;gap:10px">
+          <div class="note" id="inviteHelp"></div><div class="linkbox" id="inviteLink"></div>
+          <div class="row wrap"><button class="btn small grow" id="copyLink" type="button"><svg class="i"><use href="#copy"/></svg><span id="copyTxt"></span></button><button class="btn small grow" id="shareLink" type="button"><svg class="i"><use href="#share"/></svg><span data-i18n="share"></span></button></div>
+        </div>
+        <div class="note" id="noTg" hidden data-i18n="famNoTg"></div>
+      </div>
+      <div class="card"><h2 data-i18n="famGuardianView"></h2><p class="note" style="margin:0" data-i18n="famGuardianViewHint"></p><a class="btn small" id="guardianLink" href="/family" target="_blank" rel="noopener" style="text-decoration:none" data-i18n="famOpenView"></a></div>
+      <div><h2 style="margin-bottom:8px" data-i18n="famAlerts"></h2><div id="alertList" style="display:flex;flex-direction:column;gap:10px"></div></div>
+      <div class="card"><b data-i18n="famSeeTitle"></b><p class="note" style="margin:0" data-i18n="famSeeText"></p></div>
+    </section>
+
+    <!-- MORE -->
+    <section class="screen" id="s-more">
+      <div><h1 data-i18n="moreTitle"></h1><p class="sub" data-i18n="moreSub"></p></div>
+      <div class="card"><h2 data-i18n="weekTitle"></h2>
+        <div class="stats"><div class="stat"><b id="stChecks">0</b><small data-i18n="statChecks"></small></div><div class="stat"><b id="stScams">0</b><small data-i18n="statScams"></small></div><div class="stat"><b id="stFam">0</b><small data-i18n="statFam"></small></div></div></div>
+      <div class="card"><h2 data-i18n="tipTitle"></h2><b id="tipHead"></b><p class="note" style="margin:0;font-size:.98rem;color:var(--ink)" id="tipText"></p>
+        <button class="btn small" id="tipSpeak" type="button" style="align-self:flex-start"><svg class="i"><use href="#volume"/></svg><span data-i18n="listen"></span></button></div>
+      <div class="card"><h2 data-i18n="langTitle"></h2><div class="row wrap" id="langChips"></div>
+        <h2 style="margin-top:6px" data-i18n="sizeTitle"></h2><div class="row wrap" id="sizeChips"></div></div>
+      <div class="card"><h2 data-i18n="helpTitle"></h2>
+        <div class="hot"><span data-i18n="hotNsrc"></span><a href="tel:997">997</a></div>
+        <div class="hot"><span data-i18n="hotPolice"></span><a href="tel:999">999</a></div>
+        <p class="note" style="margin:0" data-i18n="hotNote"></p></div>
+      <div class="card"><h2 data-i18n="privTitle"></h2><p class="note" style="margin:0" data-i18n="privText"></p></div>
+      <p class="note" data-i18n="disclaimer"></p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab" data-tab="home" type="button"><span class="pillbg"><svg class="i"><use href="#home"/></svg></span><span data-i18n="tabHome"></span></button>
+    <button class="tab" data-tab="check" type="button"><span class="pillbg"><svg class="i"><use href="#msg"/></svg></span><span data-i18n="tabCheck"></span></button>
+    <button class="tab call" data-tab="call" type="button"><span class="pillbg"><svg class="i"><use href="#phone"/></svg></span><span data-i18n="tabCall"></span></button>
+    <button class="tab" data-tab="family" type="button"><span class="pillbg"><svg class="i"><use href="#people"/></svg></span><span data-i18n="tabFamily"></span></button>
+    <button class="tab" data-tab="more" type="button"><span class="pillbg"><svg class="i"><use href="#more"/></svg></span><span data-i18n="tabMore"></span></button>
+  </nav>
+
+  <div class="takeover" id="takeover" role="alertdialog" aria-live="assertive">
+    <h2 id="tkHead"></h2>
+    <div style="font-size:1.2rem" id="tkSub"></div>
+    <ol id="tkSteps"></ol>
+    <div class="ok" id="tkFam"><svg class="i"><use href="#people"/></svg><span id="tkFamText"></span></div>
+    <button class="btn" type="button" id="tkSpeak"><svg class="i"><use href="#volume"/></svg><span data-i18n="readAloud"></span></button>
+    <button class="btn ghost" type="button" id="tkLost" data-i18n="lost"></button>
+    <div class="loss" id="tkLoss" hidden><h3 id="tkLossTitle"></h3><ol class="steps" id="tkLossSteps" style="font-weight:500;font-size:1rem"></ol></div>
+    <button class="btn ghost" type="button" id="tkClose" data-i18n="close"></button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const qs = (s, r = document) => r.querySelector(s), qsa = (s, r = document) => [...r.querySelectorAll(s)];
+const store = {get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }};
+const params = new URLSearchParams(location.search);
+
+/* ================= language ================= */
+const I18N = {
+en:{ code:"EN", name:"English", locale:"en-MY",
+ tabHome:"Home", tabCheck:"Check", tabCall:"Call", tabFamily:"Family", tabMore:"More", lost:"I already sent money or gave a code", save:"Save", close:"Close", share:"Share", copy:"Copy link", copied:"Copied", listen:"Listen", loading:"One moment…",
+ greetMorning:"Good morning", greetAfternoon:"Good afternoon", greetEvening:"Good evening", homeSub:"Here is how you are protected today.",
+ protOk1:"1 family guardian is linked. They will be told if you may be getting scammed.", protOkN:"{n} family guardians are linked. They will be told if you may be getting scammed.", protOkT:"You are protected",
+ protNoT:"Add a family guardian", protNoSub:"Someone you trust can be told right away if you may be getting scammed.", protNoBtn:"Add now",
+ sos:"I'm on a suspicious call", sosSub:"Answer 5 quick questions. It takes 20 seconds.",
+ tileCheck:"Check a message", tileCheckSub:"Paste text or a screenshot", tileVoice:"Speak a voice note", tileVoiceSub:"Just talk, we will listen", tileGuard:"Call Guard", tileGuardSub:"Listens to a call and warns you", tileFamily:"My family", tileFamilySub:"Guardians and alerts",
+ recent:"Recent checks", noneYet:"Nothing checked yet. If anything worries you, send it to Check.", kindMessage:"Message", kindShot:"Screenshot", kindVoice:"Voice note", kindCall:"Phone call", today:"Today", yesterday:"Yesterday",
+ checkTitle:"Check a message", checkSub:"Not sure? Check it here before you click, pay or reply.", segText:"Text", segShot:"Screenshot", segVoice:"Voice",
+ textPh:"Paste the SMS, WhatsApp message or email here…", shotChoose:"Choose a screenshot", shotHint:"WhatsApp, SMS or email", shotChange:"Tap to choose a different one",
+ voiceTap:"Tap and speak", voiceStop:"Listening… {s}s. Tap to stop", voiceDone:"Recorded. Press Check now.", voiceHint:"Malay, English, Mandarin and mixed speech", voiceFile:"Or choose a saved audio file",
+ checkNow:"Check now", checking:"Checking…", listening2:"Listening to your voice…", checkAnother:"Check something else",
+ vScam:"This is very likely a SCAM", vSuspicious:"Be careful: this looks suspicious", vSafe:"No obvious signs of a scam", vUnsure:"We are not sure",
+ sure:"How sure we are: {l}", sureHigh:"very sure", sureMed:"fairly sure", sureLow:"not very sure", typeIs:"Type: {t}", heardLabel:"What we heard:",
+ readAloud:"Read aloud", tellFamily:"Tell my family", famSent:"✓ Your family was told on Telegram.", famRecorded:"✓ Alert saved. Nobody is linked on Telegram yet.", famSaved:"✓ Alert saved for your family.", famNone:"Your family was not alerted.",
+ whatToDo:"What to do now", why:"Why we think so", noFlags:"No specific warning signs found.", degraded:"Our AI check is busy, so this is a quick basic check. Be extra careful.",
+ types:{macau:"fake police or bank officer", phishing:"fake bank or link", parcel:"fake parcel fee", investment:"fake investment", job_task:"fake job or task", family_impersonation:"pretending to be family", loan:"fake loan", romance:"romance scam", fake_shop:"fake shop"},
+ eNeedText:"Please type or paste a message first.", eNeedShot:"Please choose a screenshot first.", eNeedVoice:"Please record your voice or choose an audio file first.",
+ eMicBlocked:"We need permission to use the microphone. Allow it in your browser, then try again.", eNoMic:"No microphone was found on this device.", eMicBusy:"Another app is using the microphone. Close it and try again.",
+ eInsecure:"Recording needs a secure page (https or localhost). You can choose a saved audio file instead.", eNoRec:"This browser cannot record audio. Please use Chrome, Edge or Safari, or choose a saved audio file.",
+ eEmptyRec:"Nothing was recorded. Check your microphone, speak for at least 2 seconds, and try again.", eBad:"We could not use that. Please check it and try again.", eTooBig:"That file is too large. Please try a shorter or smaller one.",
+ eNoSpeech:"We could not hear any words. Please speak closer to the phone and try again.", eServer:"Something went wrong on our side. Please try again in a moment.", eNet:"No connection. Please check your internet and try again.", eBadImg:"Please choose a picture (PNG, JPG, WebP).",
+ callTitle:"On a call?", callSub:"Two ways to stay safe while someone is on the phone.", segGuard:"Call Guard", segCoach:"Call Coach",
+ guardIntro:"Call Guard listens to a phone call with your permission and warns you if the caller sounds like a scammer.",
+ guardB1:"Put the call on <b>speaker</b> and place this phone or device next to it (a second device works best).", guardB2:"Sound is checked in short pieces and is <b>never saved</b>.", guardB3:"You will see a warning within seconds of the caller asking for money, codes or secrecy.",
+ guardConsent:"I agree to let ScamShield listen to this call. I understand it is advice only and can be wrong.", guardStart:"Start listening", guardStop:"Stop listening",
+ gListening:"Listening…", gNoSigns:"No warning signs so far", gCareful:"Be careful", gChecked:"{s}s of sound checked", guardLevel:"Sound level (it moves when someone speaks)", gWait:"Waiting for someone to speak…",
+ gLimit:"Stopped after 5 minutes. Start again if the call is still going.", gNeedAgree:"Please tick the box to agree first.",
+ famTitle:"My family", famSub:"People who are told right away if you may be getting scammed.", famYourName:"Your name (shown in alerts)", famNamePh:"For example: Mak Cik Aminah", famGuardians:"Guardians",
+ famNoGuardians:"No guardians yet.", famLinked:"Linked on Telegram", famRemove:"Remove", famRemoveSure:"Tap again to remove", famInvite:"Invite a family member",
+ famInviteHelp:"Send this link to your family member. They open it and tap <b>Start</b> in Telegram.", famLinkedNow:"✓ Linked!", famNoTg:"Telegram alerts are not switched on yet. Alerts still appear on the guardian page below.",
+ famGuardianView:"Guardian page", famGuardianViewHint:"A family member can keep this page open on their own phone to see alerts the moment they happen.", famOpenView:"Open guardian page",
+ famAlerts:"Alerts sent to your family", famNoAlerts:"No alerts so far. That is good news.", famSeeTitle:"What your family can see", famSeeText:"Only a short summary. Phone numbers and links are hidden. Anyone can leave by sending /stop to the bot.",
+ src:{message:"message", "voice note":"voice note", "call coach":"Call Coach", "call guard":"Call Guard", manual:"sent by you"},
+ moreTitle:"More", moreSub:"Your week, learning and settings.", weekTitle:"Your last 7 days on this phone", statChecks:"messages and calls checked", statScams:"scams caught", statFam:"family alerts sent",
+ tipTitle:"Scam of the week", langTitle:"Language", sizeTitle:"Text size", sizes:["Normal","Large","Extra large"],
+ helpTitle:"Get help", hotNsrc:"National Scam Response Centre", hotPolice:"Police emergency", hotNote:"If you already sent money, call your bank first, then 997. The first hour matters most.",
+ privTitle:"Your privacy", privText:"Call sound is never saved. Your checks stay on this phone. Alerts to family hide phone numbers and links, and you choose who is linked.",
+ disclaimer:"ScamShield gives advice only and can be wrong. Never share your OTP or TAC. If in doubt, hang up and call your bank using the number on your card.",
+ tips:[["The fake police call","Real police, courts and banks never ask you to move money to a “safe account”. If someone does, hang up and call 997."],
+       ["The parcel fee link","A text says your parcel is stuck and asks for a small fee through a link. Do not tap it. Check with the courier's own app."],
+       ["“Mak, I changed my number”","A message from a “child” with a new number asking for money. Call their old number first, always."],
+       ["Guaranteed investment returns","No real investment guarantees daily profit. If a stranger promises one, it is a scam."],
+       ["The easy part-time job","Pay per like or per task, but you must deposit first? That is a scam. Real jobs never ask you to pay to start."]]},
+ms:{ code:"BM", name:"Bahasa Melayu", locale:"ms-MY",
+ tabHome:"Utama", tabCheck:"Semak", tabCall:"Panggilan", tabFamily:"Keluarga", tabMore:"Lagi", lost:"Saya sudah hantar wang atau beri kod", save:"Simpan", close:"Tutup", share:"Kongsi", copy:"Salin pautan", copied:"Disalin", listen:"Dengar", loading:"Sebentar…",
+ greetMorning:"Selamat pagi", greetAfternoon:"Selamat tengah hari", greetEvening:"Selamat petang", homeSub:"Beginilah anda dilindungi hari ini.",
+ protOk1:"1 penjaga keluarga dipautkan. Mereka akan dimaklumkan jika anda mungkin ditipu.", protOkN:"{n} penjaga keluarga dipautkan. Mereka akan dimaklumkan jika anda mungkin ditipu.", protOkT:"Anda dilindungi",
+ protNoT:"Tambah penjaga keluarga", protNoSub:"Seseorang yang anda percayai boleh dimaklumkan serta-merta jika anda mungkin ditipu.", protNoBtn:"Tambah",
+ sos:"Saya dalam panggilan mencurigakan", sosSub:"Jawab 5 soalan pantas. Ambil masa 20 saat.",
+ tileCheck:"Semak mesej", tileCheckSub:"Tampal teks atau tangkap layar", tileVoice:"Cakap nota suara", tileVoiceSub:"Cakap sahaja, kami dengar", tileGuard:"Pengawal Panggilan", tileGuardSub:"Dengar panggilan dan beri amaran", tileFamily:"Keluarga saya", tileFamilySub:"Penjaga dan amaran",
+ recent:"Semakan terkini", noneYet:"Belum ada yang disemak. Jika ada yang merisaukan anda, hantar ke Semak.", kindMessage:"Mesej", kindShot:"Tangkap layar", kindVoice:"Nota suara", kindCall:"Panggilan telefon", today:"Hari ini", yesterday:"Semalam",
+ checkTitle:"Semak mesej", checkSub:"Tidak pasti? Semak di sini sebelum anda klik, bayar atau balas.", segText:"Teks", segShot:"Tangkap layar", segVoice:"Suara",
+ textPh:"Tampal SMS, mesej WhatsApp atau e-mel di sini…", shotChoose:"Pilih tangkap layar", shotHint:"WhatsApp, SMS atau e-mel", shotChange:"Ketik untuk pilih yang lain",
+ voiceTap:"Ketik dan bercakap", voiceStop:"Sedang mendengar… {s}s. Ketik untuk berhenti", voiceDone:"Dirakam. Tekan Semak sekarang.", voiceHint:"Bahasa Melayu, Inggeris, Mandarin dan campuran", voiceFile:"Atau pilih fail audio tersimpan",
+ checkNow:"Semak sekarang", checking:"Sedang menyemak…", listening2:"Mendengar suara anda…", checkAnother:"Semak yang lain",
+ vScam:"Ini sangat mungkin PENIPUAN", vSuspicious:"Berhati-hati: ini nampak mencurigakan", vSafe:"Tiada tanda penipuan yang jelas", vUnsure:"Kami tidak pasti",
+ sure:"Tahap keyakinan kami: {l}", sureHigh:"sangat yakin", sureMed:"agak yakin", sureLow:"kurang yakin", typeIs:"Jenis: {t}", heardLabel:"Apa yang kami dengar:",
+ readAloud:"Baca kuat-kuat", tellFamily:"Beritahu keluarga saya", famSent:"✓ Keluarga anda telah dimaklumkan melalui Telegram.", famRecorded:"✓ Amaran disimpan. Belum ada sesiapa dipautkan di Telegram.", famSaved:"✓ Amaran disimpan untuk keluarga anda.", famNone:"Keluarga anda tidak dimaklumkan.",
+ whatToDo:"Apa perlu dibuat sekarang", why:"Kenapa kami fikir begitu", noFlags:"Tiada tanda amaran khusus dijumpai.", degraded:"Semakan AI kami sibuk, jadi ini semakan asas yang pantas. Berhati-hati lebih lagi.",
+ types:{macau:"polis atau pegawai bank palsu", phishing:"bank atau pautan palsu", parcel:"yuran bungkusan palsu", investment:"pelaburan palsu", job_task:"kerja atau tugasan palsu", family_impersonation:"berpura-pura jadi keluarga", loan:"pinjaman palsu", romance:"penipuan cinta", fake_shop:"kedai palsu"},
+ eNeedText:"Sila taip atau tampal mesej dahulu.", eNeedShot:"Sila pilih tangkap layar dahulu.", eNeedVoice:"Sila rakam suara anda atau pilih fail audio dahulu.",
+ eMicBlocked:"Kami perlukan kebenaran untuk guna mikrofon. Benarkan di pelayar, kemudian cuba lagi.", eNoMic:"Tiada mikrofon dijumpai pada peranti ini.", eMicBusy:"Aplikasi lain sedang guna mikrofon. Tutupnya dan cuba lagi.",
+ eInsecure:"Rakaman memerlukan halaman selamat (https atau localhost). Anda boleh pilih fail audio tersimpan.", eNoRec:"Pelayar ini tidak boleh merakam audio. Gunakan Chrome, Edge atau Safari, atau pilih fail audio tersimpan.",
+ eEmptyRec:"Tiada yang dirakam. Semak mikrofon anda, bercakap sekurang-kurangnya 2 saat, dan cuba lagi.", eBad:"Kami tidak dapat guna itu. Sila semak dan cuba lagi.", eTooBig:"Fail itu terlalu besar. Cuba yang lebih pendek atau kecil.",
+ eNoSpeech:"Kami tidak dapat dengar sebarang perkataan. Sila bercakap lebih dekat dengan telefon dan cuba lagi.", eServer:"Ada masalah di pihak kami. Sila cuba lagi sebentar nanti.", eNet:"Tiada sambungan. Sila semak internet anda dan cuba lagi.", eBadImg:"Sila pilih gambar (PNG, JPG, WebP).",
+ callTitle:"Sedang dalam panggilan?", callSub:"Dua cara untuk selamat semasa seseorang menelefon.", segGuard:"Pengawal Panggilan", segCoach:"Jurulatih Panggilan",
+ guardIntro:"Pengawal Panggilan mendengar panggilan telefon dengan kebenaran anda dan memberi amaran jika pemanggil kedengaran seperti penipu.",
+ guardB1:"Letakkan panggilan pada <b>pembesar suara</b> dan dekatkan telefon atau peranti ini (peranti kedua paling baik).", guardB2:"Bunyi disemak dalam bahagian pendek dan <b>tidak pernah disimpan</b>.", guardB3:"Anda akan nampak amaran dalam beberapa saat selepas pemanggil minta wang, kod atau rahsia.",
+ guardConsent:"Saya benarkan ScamShield mendengar panggilan ini. Saya faham ia hanya nasihat dan boleh tersilap.", guardStart:"Mula mendengar", guardStop:"Berhenti mendengar",
+ gListening:"Sedang mendengar…", gNoSigns:"Setakat ini tiada tanda amaran", gCareful:"Berhati-hati", gChecked:"{s}s bunyi disemak", guardLevel:"Tahap bunyi (bergerak apabila ada orang bercakap)", gWait:"Menunggu seseorang bercakap…",
+ gLimit:"Dihentikan selepas 5 minit. Mula semula jika panggilan masih berjalan.", gNeedAgree:"Sila tandakan kotak untuk bersetuju dahulu.",
+ famTitle:"Keluarga saya", famSub:"Orang yang dimaklumkan serta-merta jika anda mungkin ditipu.", famYourName:"Nama anda (dipaparkan dalam amaran)", famNamePh:"Contoh: Mak Cik Aminah", famGuardians:"Penjaga",
+ famNoGuardians:"Belum ada penjaga.", famLinked:"Dipautkan di Telegram", famRemove:"Buang", famRemoveSure:"Ketik lagi untuk buang", famInvite:"Jemput ahli keluarga",
+ famInviteHelp:"Hantar pautan ini kepada ahli keluarga anda. Mereka buka dan ketik <b>Start</b> di Telegram.", famLinkedNow:"✓ Dipautkan!", famNoTg:"Amaran Telegram belum dihidupkan. Amaran masih muncul di halaman penjaga di bawah.",
+ famGuardianView:"Halaman penjaga", famGuardianViewHint:"Ahli keluarga boleh biarkan halaman ini terbuka pada telefon sendiri untuk melihat amaran sebaik sahaja ia berlaku.", famOpenView:"Buka halaman penjaga",
+ famAlerts:"Amaran yang dihantar kepada keluarga", famNoAlerts:"Belum ada amaran. Itu berita baik.", famSeeTitle:"Apa yang keluarga boleh lihat", famSeeText:"Hanya ringkasan pendek. Nombor telefon dan pautan disembunyikan. Sesiapa boleh keluar dengan menghantar /stop kepada bot.",
+ src:{message:"mesej", "voice note":"nota suara", "call coach":"Jurulatih Panggilan", "call guard":"Pengawal Panggilan", manual:"dihantar oleh anda"},
+ moreTitle:"Lagi", moreSub:"Minggu anda, pembelajaran dan tetapan.", weekTitle:"7 hari lepas pada telefon ini", statChecks:"mesej dan panggilan disemak", statScams:"penipuan dikesan", statFam:"amaran keluarga dihantar",
+ tipTitle:"Penipuan minggu ini", langTitle:"Bahasa", sizeTitle:"Saiz teks", sizes:["Biasa","Besar","Sangat besar"],
+ helpTitle:"Dapatkan bantuan", hotNsrc:"Pusat Respons Scam Kebangsaan", hotPolice:"Kecemasan polis", hotNote:"Jika anda sudah hantar wang, hubungi bank anda dahulu, kemudian 997. Jam pertama paling penting.",
+ privTitle:"Privasi anda", privText:"Bunyi panggilan tidak pernah disimpan. Semakan anda kekal pada telefon ini. Amaran kepada keluarga menyembunyikan nombor telefon dan pautan, dan anda pilih siapa yang dipautkan.",
+ disclaimer:"ScamShield hanya memberi nasihat dan boleh tersilap. Jangan kongsi OTP atau TAC anda. Jika ragu, letak telefon dan hubungi bank anda guna nombor di kad anda.",
+ tips:[["Panggilan polis palsu","Polis, mahkamah dan bank sebenar tidak pernah meminta anda pindah wang ke “akaun selamat”. Jika ada yang meminta, letak telefon dan hubungi 997."],
+       ["Pautan yuran bungkusan","Satu SMS kata bungkusan anda tersangkut dan minta yuran kecil melalui pautan. Jangan ketik. Semak dengan aplikasi kurier sendiri."],
+       ["“Mak, saya tukar nombor”","Mesej daripada “anak” dengan nombor baru yang minta wang. Telefon nombor lama mereka dahulu, sentiasa."],
+       ["Pulangan pelaburan dijamin","Tiada pelaburan sebenar menjamin untung harian. Jika orang asing menjanjikannya, itu penipuan."],
+       ["Kerja separuh masa yang mudah","Dibayar per “like” atau tugasan tetapi perlu buat deposit dahulu? Itu penipuan. Kerja sebenar tidak minta anda bayar untuk mula."]]},
+zh:{ code:"中", name:"中文", locale:"zh-CN",
+ tabHome:"首页", tabCheck:"检查", tabCall:"通话", tabFamily:"家人", tabMore:"更多", lost:"我已经转账或提供了验证码", save:"保存", close:"关闭", share:"分享", copy:"复制链接", copied:"已复制", listen:"收听", loading:"请稍候…",
+ greetMorning:"早上好", greetAfternoon:"下午好", greetEvening:"晚上好", homeSub:"这是您今天的保护情况。",
+ protOk1:"已绑定 1 位家人守护者。如果您可能被骗，他们会马上收到通知。", protOkN:"已绑定 {n} 位家人守护者。如果您可能被骗，他们会马上收到通知。", protOkT:"您受到保护",
+ protNoT:"添加家人守护者", protNoSub:"您信任的人可以在您可能被骗时马上得到通知。", protNoBtn:"立即添加",
+ sos:"我正在接到可疑电话", sosSub:"回答 5 个简单问题，约 20 秒。",
+ tileCheck:"检查信息", tileCheckSub:"粘贴文字或截图", tileVoice:"语音检查", tileVoiceSub:"直接说话，我们来听", tileGuard:"通话守卫", tileGuardSub:"收听通话并发出警告", tileFamily:"我的家人", tileFamilySub:"守护者与提醒",
+ recent:"最近检查", noneYet:"还没有检查记录。有任何担心的内容，请发到“检查”。", kindMessage:"信息", kindShot:"截图", kindVoice:"语音", kindCall:"电话", today:"今天", yesterday:"昨天",
+ checkTitle:"检查信息", checkSub:"不确定？在点击、付款或回复之前先在这里检查。", segText:"文字", segShot:"截图", segVoice:"语音",
+ textPh:"在这里粘贴短信、WhatsApp 信息或电邮…", shotChoose:"选择截图", shotHint:"WhatsApp、短信或电邮", shotChange:"点击选择另一张",
+ voiceTap:"点击并说话", voiceStop:"正在收听… {s} 秒。点击停止", voiceDone:"已录音。请按“立即检查”。", voiceHint:"支持马来语、英语、华语和混合说话", voiceFile:"或选择已保存的音频文件",
+ checkNow:"立即检查", checking:"正在检查…", listening2:"正在听您的声音…", checkAnother:"检查其他内容",
+ vScam:"这很可能是诈骗", vSuspicious:"请小心：这看起来可疑", vSafe:"没有发现明显的诈骗迹象", vUnsure:"我们无法确定",
+ sure:"把握程度：{l}", sureHigh:"很有把握", sureMed:"比较有把握", sureLow:"把握不大", typeIs:"类型：{t}", heardLabel:"我们听到的内容：",
+ readAloud:"朗读", tellFamily:"通知我的家人", famSent:"✓ 已通过 Telegram 通知您的家人。", famRecorded:"✓ 警报已保存。还没有人绑定 Telegram。", famSaved:"✓ 已为您的家人保存警报。", famNone:"未通知您的家人。",
+ whatToDo:"现在该怎么做", why:"我们这样判断的原因", noFlags:"没有发现具体的警示迹象。", degraded:"我们的 AI 检查暂时繁忙，这是快速的基础检查。请格外小心。",
+ types:{macau:"假冒警察或银行职员", phishing:"假银行或假链接", parcel:"假包裹费用", investment:"假投资", job_task:"假工作或任务", family_impersonation:"冒充亲人", loan:"假贷款", romance:"感情诈骗", fake_shop:"假网店"},
+ eNeedText:"请先输入或粘贴一条信息。", eNeedShot:"请先选择一张截图。", eNeedVoice:"请先录音或选择音频文件。",
+ eMicBlocked:"我们需要使用麦克风的权限。请在浏览器中允许，然后再试一次。", eNoMic:"此设备上找不到麦克风。", eMicBusy:"另一个应用正在使用麦克风。请关闭它后再试。",
+ eInsecure:"录音需要安全的页面(https 或 localhost)。您可以改为选择已保存的音频文件。", eNoRec:"此浏览器无法录音。请使用 Chrome、Edge 或 Safari,或选择已保存的音频文件。",
+ eEmptyRec:"没有录到声音。请检查麦克风，至少说话 2 秒，然后再试。", eBad:"无法使用这个内容。请检查后再试。", eTooBig:"文件太大。请试试更短或更小的文件。",
+ eNoSpeech:"我们没有听到任何话语。请靠近手机说话，然后再试。", eServer:"我们这边出了点问题。请稍后再试。", eNet:"没有网络连接。请检查网络后再试。", eBadImg:"请选择图片(PNG、JPG、WebP)。",
+ callTitle:"正在通话？", callSub:"有人在电话里时，有两种方式保护您。", segGuard:"通话守卫", segCoach:"通话助手",
+ guardIntro:"通话守卫会在您许可的情况下收听电话，如果对方听起来像骗子，就会发出警告。",
+ guardB1:"把通话设为<b>免提</b>,并把本手机或设备放在旁边(使用第二台设备效果最好)。", guardB2:"声音会分成短片段检查，<b>不会被保存</b>。", guardB3:"对方要钱、要验证码或要您保密时，几秒内您就会看到警告。",
+ guardConsent:"我同意让 ScamShield 收听这通电话。我明白这只是建议，也可能出错。", guardStart:"开始收听", guardStop:"停止收听",
+ gListening:"正在收听…", gNoSigns:"目前没有警示迹象", gCareful:"请小心", gChecked:"已检查 {s} 秒声音", guardLevel:"音量(有人说话时会跳动)", gWait:"等待有人说话…",
+ gLimit:"5 分钟后已停止。如果通话还在继续，请重新开始。", gNeedAgree:"请先勾选同意。",
+ famTitle:"我的家人", famSub:"当您可能被骗时，会马上收到通知的人。", famYourName:"您的名字(会显示在提醒中)", famNamePh:"例如：Aminah 阿姨", famGuardians:"守护者",
+ famNoGuardians:"还没有守护者。", famLinked:"已绑定 Telegram", famRemove:"移除", famRemoveSure:"再点一次确认移除", famInvite:"邀请家人",
+ famInviteHelp:"把这个链接发给您的家人。他们打开后，在 Telegram 里点 <b>Start</b>。", famLinkedNow:"✓ 已绑定！", famNoTg:"Telegram 提醒尚未开启。提醒仍会显示在下面的守护者页面。",
+ famGuardianView:"守护者页面", famGuardianViewHint:"家人可以在自己的手机上一直打开此页面，警报发生时马上看到。", famOpenView:"打开守护者页面",
+ famAlerts:"已发给家人的提醒", famNoAlerts:"目前没有提醒。这是好消息。", famSeeTitle:"家人能看到什么", famSeeText:"只有简短摘要。电话号码和链接都会隐藏。任何人都可以向机器人发送 /stop 退出。",
+ src:{message:"信息", "voice note":"语音", "call coach":"通话助手", "call guard":"通话守卫", manual:"您手动发送"},
+ moreTitle:"更多", moreSub:"您的本周情况、防骗知识和设置。", weekTitle:"此手机最近 7 天", statChecks:"检查过的信息和电话", statScams:"拦截的诈骗", statFam:"已发出的家人提醒",
+ tipTitle:"本周诈骗手法", langTitle:"语言", sizeTitle:"文字大小", sizes:["标准","大","特大"],
+ helpTitle:"寻求帮助", hotNsrc:"国家反诈骗中心(NSRC)", hotPolice:"警察紧急电话", hotNote:"如果您已经转账，请先致电银行，再拨打 997。最初的一小时最关键。",
+ privTitle:"您的隐私", privText:"通话声音不会被保存。您的检查记录只保存在这部手机上。发给家人的提醒会隐藏电话号码和链接，并由您决定绑定谁。",
+ disclaimer:"ScamShield 只提供建议，也可能出错。切勿透露验证码(OTP/TAC)。如有疑问，请挂断电话，用银行卡背面的号码联系银行。",
+ tips:[["假冒警察来电","真正的警察、法院和银行绝不会要求您把钱转到“安全账户”。如果有人这样要求，请挂断并拨打 997。"],
+       ["包裹费用链接","短信说您的包裹被扣留，要您通过链接付一小笔费用。不要点击。请用快递公司官方应用核实。"],
+       ["“妈，我换了新号码”","“孩子”用新号码发信息向您要钱。一定要先打他们的旧号码确认。"],
+       ["保证回报的投资","没有任何正规投资能保证每天赚钱。如果陌生人这样承诺，就是诈骗。"],
+       ["轻松的兼职工作","按点赞或任务付酬，却要您先交押金？这是诈骗。正规工作不会要您先付钱才开始。"]]},
+};
+let lang = "en", T = I18N.en;
+const norm = l => { l = (l || "").toLowerCase(); return l.startsWith("ms") || l.startsWith("id") ? "ms" : l.startsWith("zh") ? "zh" : l.startsWith("en") ? "en" : null; };
+const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+
+function applyLang(l){
+  lang = I18N[l] ? l : "en"; T = I18N[lang]; store.set("lang", lang);
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+  document.title = "ScamShield";
+  qsa("[data-i18n]").forEach(e => e.textContent = T[e.dataset.i18n]);
+  qsa("[data-i18n-html]").forEach(e => e.innerHTML = T[e.dataset.i18nHtml]);
+  qsa("[data-i18n-ph]").forEach(e => e.placeholder = T[e.dataset.i18nPh]);
+  $("langBtn").textContent = T.code; $("langBtn").setAttribute("aria-label", "Language: " + T.name);
+  $("checkNow").textContent = T.checkNow; $("copyTxt").textContent = T.copy;
+  if (!recording) $("micText").textContent = audioBlob ? T.voiceDone : T.voiceTap;
+  buildChips(); renderHome(); renderStats(); renderTip(); setGuardState(guardLevel); stopCoachIfOpen();
+  $("result").hidden = true; $("coachResult").hidden = true; if (!shotFile) resetDrop();
+  loadCoach().then(() => { renderCoachIntro(); }); loadFamily();
+}
+function buildChips(){
+  $("langChips").replaceChildren(...Object.entries(I18N).map(([k, v]) => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = v.name; b.setAttribute("aria-pressed", k === lang); b.onclick = () => switchLang(k); return b; }));
+  const cur = parseInt(store.get("size", "16"), 10);
+  $("sizeChips").replaceChildren(...[16, 19, 22].map((px, i) => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = T.sizes[i]; b.setAttribute("aria-pressed", px === cur); b.onclick = () => { setSize(px); buildChips(); }; return b; }));
+}
+function switchLang(l){ if (guardRunning) stopGuard(); if (recording) stopRec(); applyLang(l); }
+$("langBtn").onclick = () => switchLang({en:"ms", ms:"zh", zh:"en"}[lang]);
+function setSize(px){ document.documentElement.style.fontSize = px + "px"; store.set("size", px); $("sizeBtn").textContent = px > 16 ? "Aa+" : "Aa"; }
+$("sizeBtn").onclick = () => { const c = parseInt(store.get("size", "16"), 10); setSize(c === 16 ? 19 : c === 19 ? 22 : 16); buildChips(); };
+
+/* ================= navigation ================= */
+function go(tab, seg){
+  qsa(".screen").forEach(s => s.classList.toggle("on", s.id === "s-" + tab));
+  qsa(".tab").forEach(t => t.dataset.tab === tab ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current"));
+  if (seg) setSeg(tab, seg);
+  $("screens").scrollTop = 0;
+  if (location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
+  if (tab === "home") renderHome(); if (tab === "family") loadFamily(); if (tab === "more") { renderStats(); renderTip(); }
+}
+qsa(".tab").forEach(t => t.onclick = () => go(t.dataset.tab));
+qsa("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go, b.dataset.seg));
+function setSeg(tab, seg){
+  const root = $("seg-" + tab); if (!root) return;
+  qsa("button", root).forEach(b => b.setAttribute("aria-selected", b.dataset.seg === seg));
+  qsa("#s-" + tab + " .pane").forEach(p => p.hidden = p.id !== "p-" + seg);
+  if (tab === "call" && seg === "coach") renderCoachIntro();
+}
+["check", "call"].forEach(tab => qsa("#seg-" + tab + " button").forEach(b => b.onclick = () => setSeg(tab, b.dataset.seg)));
+$("sosBtn").onclick = () => { go("call", "coach"); startCoach(); };
+
+/* ================= helpers ================= */
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function showMsg(box, msg){ box.textContent = msg; box.hidden = !msg; }
+async function api(url, opts){
+  let r; try { r = await fetch(url, opts); } catch (e) { throw new Error(T.eNet); }
+  let data = null; try { data = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(r.status === 413 ? T.eTooBig : r.status === 422 ? T.eNoSpeech : r.status === 400 ? T.eBad : T.eServer);
+  return data;
+}
+const postJSON = (url, body) => api(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+let audioEl = null;
+async function speak(text, language){
+  try {
+    const r = await fetch("/api/speak", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({text, language})});
+    if (!r.ok) return false;
+    if (audioEl) audioEl.pause(); audioEl = new Audio(URL.createObjectURL(await r.blob())); await audioEl.play(); return true;
+  } catch (e) { return false; }
+}
+
+/* history kept only on this phone */
+function hist(){ try { return JSON.parse(store.get("hist", "[]")); } catch (e) { return []; } }
+function addHist(kind, verdict, snippet, famAlerted){ const h = hist(); h.unshift({t: Date.now(), kind, verdict, s: (snippet || "").slice(0, 70), f: !!famAlerted}); store.set("hist", JSON.stringify(h.slice(0, 200))); }
+function when(ts){
+  const d = new Date(ts), now = new Date(), tm = d.toLocaleTimeString(T.locale, {hour:"2-digit", minute:"2-digit"});
+  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  return days === 0 ? `${T.today} · ${tm}` : days === 1 ? `${T.yesterday} · ${tm}` : d.toLocaleDateString(T.locale, {day:"numeric", month:"short"}) + " · " + tm;
+}
+const VTAG = {scam:["r","vScamTag"], suspicious:["a","vSuspTag"], safe:["g","vSafeTag"], unsure:["u","vUnsureTag"]};
+const TAGTXT = {en:{scam:"Scam", suspicious:"Suspicious", safe:"Safe", unsure:"Not sure"}, ms:{scam:"Penipuan", suspicious:"Mencurigakan", safe:"Selamat", unsure:"Tidak pasti"}, zh:{scam:"诈骗", suspicious:"可疑", safe:"安全", unsure:"不确定"}};
+
+/* ================= home ================= */
+let guardianCount = 0;
+function renderHome(){
+  const h = new Date().getHours(), g = h < 12 ? T.greetMorning : h < 18 ? T.greetAfternoon : T.greetEvening, name = store.get("name", "");
+  $("hGreet").textContent = name ? (lang === "zh" ? `${g},${name}` : `${g}, ${name}`) : g;
+  const ok = guardianCount > 0; $("protect").classList.toggle("warn", !ok);
+  $("protTitle").textContent = ok ? T.protOkT : T.protNoT;
+  $("protSub").textContent = ok ? fmt(guardianCount === 1 ? T.protOk1 : T.protOkN, {n: guardianCount}) : T.protNoSub;
+  $("protBtn").hidden = ok; $("protBtn").onclick = () => go("family");
+  const box = $("recentList"), h2 = hist().slice(0, 4); box.replaceChildren();
+  if (!h2.length) { box.append(el("p", "note", T.noneYet)); return; }
+  h2.forEach(x => {
+    const row = el("div", "item"), mid = el("div", "grow");
+    const label = x.kind === "call" ? T.kindCall : x.s || ({message:T.kindMessage, shot:T.kindShot, voice:T.kindVoice}[x.kind]);
+    mid.append(el("b", "", label), el("div", "note", (x.kind === "call" ? "" : ({message:T.kindMessage, shot:T.kindShot, voice:T.kindVoice}[x.kind] || "") + " · ") + when(x.t)));
+    row.append(mid, el("span", "tag " + VTAG[x.verdict][0], TAGTXT[lang][x.verdict])); box.append(row);
+  });
+}
+
+/* ================= check ================= */
+let audioBlob = null, shotFile = null;
+$("shotFile").onchange = () => {
+  const f = $("shotFile").files[0]; if (!f) return;
+  if (!f.type.startsWith("image/")) { showMsg($("checkErr"), T.eBadImg); return; }
+  shotFile = f; showMsg($("checkErr"), "");
+  const d = $("shotDrop"); d.replaceChildren(); const img = el("img"); img.src = URL.createObjectURL(f); img.alt = ""; d.append(img, el("span", "", T.shotChange));
+};
+$("audioFile").onchange = () => { const f = $("audioFile").files[0]; if (f) setAudio(f); };
+function setAudio(b){ audioBlob = b; if (b) { $("player").src = URL.createObjectURL(b); $("player").hidden = false; $("micText").textContent = T.voiceDone; } else { $("player").hidden = true; $("player").removeAttribute("src"); } }
+
+let recording = false, recorder = null, stream = null, recTick = null, recSecs = 0, ctx = null, raf = 0;
+function meter(s, barId, store2){
+  try {
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(s).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    (function draw(){ an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128) / 128); store2.peak = Math.max(store2.peak, p); $(barId).style.width = Math.min(100, p * 220) + "%"; raf = requestAnimationFrame(draw); })();
+  } catch (e) {}
+}
+function stopMeter(barId){ cancelAnimationFrame(raf); if (ctx) { ctx.close().catch(() => {}); ctx = null; } $(barId).style.width = "0%"; }
+function micError(e){ return e && e.name === "NotAllowedError" ? T.eMicBlocked : e && e.name === "NotFoundError" ? T.eNoMic : e && e.name === "NotReadableError" ? T.eMicBusy : T.eMicBlocked; }
+function recType(){ return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)); }
+const recPeak = {peak: 0};
+$("micBtn").onclick = async () => {
+  if (recording) { stopRec(); return; }
+  showMsg($("checkErr"), "");
+  if (!window.isSecureContext) { showMsg($("checkErr"), T.eInsecure); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { showMsg($("checkErr"), T.eNoRec); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); } catch (e) { showMsg($("checkErr"), micError(e)); return; }
+  const parts = [], type = recType();
+  try { recorder = type ? new MediaRecorder(stream, {mimeType: type}) : new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(t => t.stop()); showMsg($("checkErr"), T.eNoRec); return; }
+  recorder.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  recorder.onstop = () => {
+    stopMeter("micLevel"); stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(parts, {type: recorder.mimeType || type || "audio/webm"});
+    if (blob.size < 1500) { setAudio(null); $("micText").textContent = T.voiceTap; showMsg($("checkErr"), T.eEmptyRec); return; }
+    setAudio(blob);
+  };
+  recorder.start(250); recording = true; recSecs = 0; recPeak.peak = 0; meter(stream, "micLevel", recPeak);
+  $("micBtn").classList.add("on"); $("micText").textContent = fmt(T.voiceStop, {s: 0}); $("audioFile").value = "";
+  recTick = setInterval(() => { recSecs++; $("micText").textContent = fmt(T.voiceStop, {s: recSecs}); if (recSecs >= 120) stopRec(); }, 1000);
+};
+function stopRec(){ recording = false; clearInterval(recTick); $("micBtn").classList.remove("on"); if (recorder && recorder.state !== "inactive") recorder.stop(); }
+
+let last = null;
+$("checkNow").onclick = async () => {
+  const mode = qs("#seg-check [aria-selected=true]").dataset.seg, fd = new FormData(); fd.append("lang", lang);
+  let url = "/api/check", kind = "message", snippet = "";
+  showMsg($("checkErr"), "");
+  if (recording) stopRec();
+  if (mode === "text") { const t = $("msgText").value.trim(); if (!t) { showMsg($("checkErr"), T.eNeedText); return; } fd.append("text", t); snippet = t; }
+  else if (mode === "shot") { if (!shotFile) { showMsg($("checkErr"), T.eNeedShot); return; } fd.append("text", ""); fd.append("image", shotFile); kind = "shot"; }
+  else { if (!audioBlob) { showMsg($("checkErr"), T.eNeedVoice); return; } url = "/api/voice"; kind = "voice"; fd.append("audio", audioBlob, audioBlob.name || ("voice." + ((audioBlob.type.split(";")[0].split("/")[1]) || "webm"))); fd.append("language", "auto"); }
+  const b = $("checkNow"); b.disabled = true; b.textContent = kind === "voice" ? T.listening2 : T.checking; $("result").hidden = true;
+  try {
+    const d = await api(url, {method: "POST", body: fd});
+    last = {d, snippet: d.transcript || snippet}; showResult(d);
+    addHist(kind, d.result.verdict, d.transcript || snippet, d.family && d.family.alerted);
+  } catch (e) { showMsg($("checkErr"), e.message); }
+  finally { b.disabled = false; b.textContent = T.checkNow; }
+};
+function sureLabel(c){ return c >= .8 ? T.sureHigh : c >= .6 ? T.sureMed : T.sureLow; }
+function showResult(d){
+  const v = d.result, box = $("result"); box.className = "verdict " + v.verdict;
+  $("vHead").textContent = {scam:T.vScam, suspicious:T.vSuspicious, safe:T.vSafe, unsure:T.vUnsure}[v.verdict];
+  $("vIcon").style.color = v.verdict === "scam" ? "var(--red)" : v.verdict === "suspicious" ? "var(--amber)" : v.verdict === "safe" ? "var(--green)" : "var(--muted)";
+  $("vHeardBox").hidden = !d.transcript; $("vHeard").textContent = d.transcript ? "“" + d.transcript + "”" : "";
+  $("vReply").textContent = v.reply_text.replace(/\n{2,}/g, "\n").trim();
+  $("vMeter").style.width = Math.round(v.confidence * 100) + "%";
+  const t = T.types[v.scam_type]; $("vSure").textContent = fmt(T.sure, {l: sureLabel(v.confidence)}) + (t && v.verdict !== "safe" ? " · " + fmt(T.typeIs, {t}) : "");
+  $("vSteps").replaceChildren(...v.what_to_do.map(x => el("li", "", x)));
+  $("vFlags").replaceChildren(...(v.red_flags.length ? v.red_flags : [T.noFlags]).map(x => el("span", "tag " + (v.red_flags.length ? "r" : "g"), x)));
+  $("vDegraded").hidden = !d.degraded; $("vDegraded").textContent = T.degraded;
+  $("vTell").hidden = v.verdict === "safe"; famNote($("vFam"), d.family);
+  box.hidden = false; box.scrollIntoView({block: "start", behavior: "smooth"});
+}
+function famNote(node, f){
+  if (!f || !f.alerted) { node.hidden = true; return; }
+  node.hidden = false; node.textContent = f.telegram_sent > 0 ? T.famSent : f.telegram && f.linked === 0 ? T.famRecorded : T.famSaved;
+}
+$("vSpeak").onclick = async () => { if (!last) return; const b = $("vSpeak"); b.disabled = true; await speak(last.d.result.reply_text, lang); b.disabled = false; };
+$("vTell").onclick = async () => {
+  if (!last) return; const v = last.d.result;
+  try { const f = await postJSON("/api/family/alert", {text: last.snippet || v.reply_text, verdict: v.verdict, scam_type: v.scam_type, lang}); famNote($("vFam"), f); } catch (e) { showMsg($("checkErr"), e.message); }
+};
+function resetDrop(){
+  const d = $("shotDrop"); d.replaceChildren(); d.insertAdjacentHTML("beforeend", '<svg class="i" style="width:34px;height:34px"><use href="#image"/></svg>');
+  const b = el("b", "", T.shotChoose); b.style.color = "var(--ink)"; d.append(b, el("span", "", T.shotHint));
+}
+$("vAgain").onclick = () => { $("result").hidden = true; $("msgText").value = ""; shotFile = null; $("shotFile").value = ""; resetDrop(); setAudio(null); $("audioFile").value = ""; $("micText").textContent = T.voiceTap; $("screens").scrollTop = 0; };
+
+/* ================= red takeover (shared) ================= */
+let C = null, takeoverData = null;
+async function loadCoach(){ try { C = await (await fetch("/api/coach/content?lang=" + lang)).json(); } catch (e) {} }
+function takeover(d){
+  takeoverData = d; $("tkHead").textContent = d.headline; $("tkSub").textContent = d.sub; $("tkSteps").replaceChildren(...d.steps.map(s => el("li", "", s)));
+  const f = d.family || {}; $("tkFam").hidden = !f.alerted;
+  $("tkFamText").textContent = f.telegram_sent > 0 ? T.famSent.replace("✓ ", "") : f.telegram && f.linked === 0 ? T.famRecorded.replace("✓ ", "") : T.famSaved.replace("✓ ", "");
+  $("tkSpeak").hidden = !d.speak_text; $("tkLoss").hidden = true;
+  if (C) { $("tkLossTitle").textContent = C.loss.title; $("tkLossSteps").replaceChildren(...C.loss.steps.map(s => el("li", "", s))); }
+  $("takeover").classList.add("on"); $("takeover").scrollTop = 0;
+  addHist("call", "scam", "", f.alerted);
+  if (d.speak_text) speak(d.speak_text, d.speak_lang);
+}
+$("tkSpeak").onclick = () => { if (takeoverData && takeoverData.speak_text) speak(takeoverData.speak_text, takeoverData.speak_lang); };
+$("tkLost").onclick = () => { $("tkLoss").hidden = !$("tkLoss").hidden; if (!$("tkLoss").hidden) $("tkLoss").scrollIntoView({block: "nearest"}); };
+$("tkClose").onclick = () => { if (audioEl) audioEl.pause(); $("takeover").classList.remove("on"); stopGuard(); resetCoach(); renderHome(); };
+
+/* ================= call coach ================= */
+let qi = 0, answers = {}, coachLast = null;
+function renderCoachIntro(){
+  if (!C) return; $("cIntro").textContent = C.ui.intro; $("cStart").textContent = C.ui.start; $("cTip").textContent = C.ui.tip;
+  $("cYes").textContent = C.ui.yes; $("cNo").textContent = C.ui.no; $("cBack").textContent = C.ui.back; $("crTell").textContent = C.ui.tell; $("crAgain").textContent = C.ui.again;
+  $("coachIntro").hidden = false; $("coachQuiz").hidden = true; $("coachResult").hidden = true;
+}
+function stopCoachIfOpen(){ qi = 0; answers = {}; }
+function resetCoach(){ qi = 0; answers = {}; renderCoachIntro(); }
+function startCoach(){ if (!C) { loadCoach().then(startCoach); return; } qi = 0; answers = {}; $("coachIntro").hidden = true; $("coachResult").hidden = true; $("coachQuiz").hidden = false; renderQ(); }
+function renderQ(){
+  const q = C.questions[qi]; $("cQ").textContent = q.text; $("cProg").textContent = C.ui.progress.replace("{n}", qi + 1).replace("{total}", C.questions.length);
+  $("cBar").style.width = (qi / C.questions.length * 100) + "%"; $("cBack").style.visibility = qi === 0 ? "hidden" : "visible";
+}
+$("cStart").onclick = startCoach;
+$("cBack").onclick = () => { if (qi > 0) { qi--; delete answers[C.questions[qi].id]; renderQ(); } };
+function answer(v){ const q = C.questions[qi]; answers[q.id] = v; if ((v && q.hard) || qi === C.questions.length - 1) finishCoach(); else { qi++; renderQ(); } }
+$("cYes").onclick = () => answer(true); $("cNo").onclick = () => answer(false);
+async function finishCoach(){
+  let d; try { d = await postJSON("/api/coach/assess", {answers, lang}); } catch (e) { showMsg($("coachErr"), e.message); return; }
+  showMsg($("coachErr"), ""); coachLast = d;
+  if (d.level === "red") { takeover(d); return; }
+  $("coachQuiz").hidden = true; const r = $("coachResult"); r.className = "verdict " + (d.level === "amber" ? "suspicious" : "safe");
+  $("crHead").textContent = d.headline; $("crSub").textContent = d.sub; $("crSteps").replaceChildren(...d.steps.map(s => el("li", "", s)));
+  $("crTell").hidden = d.level === "green"; $("crFam").hidden = true; r.hidden = false; addHist("call", d.level === "amber" ? "suspicious" : "safe", "", false);
+}
+$("crTell").onclick = async () => {
+  try { const f = await postJSON("/api/family/alert", {text: "📞 " + (coachLast ? coachLast.yes.map(k => C.questions.find(q => q.id === k).text).join(" ") : ""), verdict: "suspicious", scam_type: "live phone call", lang}); famNote($("crFam"), f); } catch (e) {}
+};
+$("crAgain").onclick = resetCoach;
+
+/* ================= call guard ================= */
+const CHUNK_MS = 6000, SILENCE = 0.025, MAX_SECS = 300;
+let guardRunning = false, gStream = null, session = null, queue = Promise.resolve(), redShown = false, guardLevel = "green", gTick = null, gStart = 0, gWake = null, gAudioSecs = 0;
+const gPeak = {peak: 0};
+$("agree").onchange = () => { $("startGuard").disabled = !$("agree").checked; };
+function newSession(){ session = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ""); }
+function setGuardState(level, secs){
+  guardLevel = level; const amber = level === "amber"; $("gStatus").classList.toggle("amber", amber);
+  $("gText").textContent = amber ? "⚠️ " + T.gCareful : "🟢 " + T.gListening;
+  $("gSub").textContent = (amber ? T.gCareful : T.gNoSigns) + (secs ? " · " + fmt(T.gChecked, {s: Math.round(secs)}) : "");
+}
+function guardUpload(blob, name){
+  queue = queue.then(async () => {
+    if (!session) return;
+    const fd = new FormData(); fd.append("audio", blob, name); fd.append("session", session); fd.append("language", "auto"); fd.append("lang", lang);
+    try {
+      const d = await api("/api/guard/chunk", {method: "POST", body: fd}); renderGuard(d);
+    } catch (e) { showMsg($("guardErr"), e.message); }
+  });
+}
+function renderGuard(d){
+  gAudioSecs = d.audio_seconds; setGuardState(d.level === "red" ? "amber" : d.level, d.audio_seconds);
+  $("gTx").textContent = d.transcript_tail ? "“" + d.transcript_tail + "”" : T.gWait;
+  const amber = d.level === "amber"; $("gAmber").hidden = !amber;
+  if (amber) { $("gAmberHead").textContent = d.headline + " · " + d.sub; $("gAmberSteps").replaceChildren(...d.steps.map(s => el("li", "", s))); }
+  if (d.level === "red" && !redShown) { redShown = true; stopGuard(false); takeover(d); }
+  if (d.limit) { stopGuard(); showMsg($("guardErr"), T.gLimit); }
+}
+function beginLive(){ $("guardIdle").hidden = true; $("guardLive").hidden = false; $("gTx").textContent = T.gWait; $("gAmber").hidden = true; setGuardState("green", 0); showMsg($("guardErr"), ""); gStart = Date.now();
+  clearInterval(gTick); gTick = setInterval(() => { if (Date.now() - gStart > MAX_SECS * 1000) { stopGuard(); showMsg($("guardErr"), T.gLimit); } }, 1000); }
+function guardChunk(type){
+  if (!guardRunning) return; const parts = []; gPeak.peak = 0; let r;
+  try { r = type ? new MediaRecorder(gStream, {mimeType: type}) : new MediaRecorder(gStream); } catch (e) { stopGuard(); showMsg($("guardErr"), T.eNoRec); return; }
+  r.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  r.onstop = () => { const blob = new Blob(parts, {type: r.mimeType || type || "audio/webm"}); if (blob.size > 2500 && r._peak > SILENCE) guardUpload(blob, "chunk." + ((blob.type.split(";")[0].split("/")[1]) || "webm")); };
+  r.start();
+  setTimeout(() => { r._peak = gPeak.peak; if (r.state === "recording") r.stop(); if (guardRunning) guardChunk(type); }, CHUNK_MS);
+}
+$("startGuard").onclick = async () => {
+  showMsg($("guardErr"), "");
+  if (!$("agree").checked) { showMsg($("guardErr"), T.gNeedAgree); return; }
+  if (!window.isSecureContext) { showMsg($("guardErr"), T.eInsecure); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { showMsg($("guardErr"), T.eNoRec); return; }
+  try { gStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}}); } catch (e) { showMsg($("guardErr"), micError(e)); return; }
+  newSession(); guardRunning = true; redShown = false; queue = Promise.resolve(); beginLive(); meter(gStream, "gLevel", gPeak);
+  try { if (navigator.wakeLock) gWake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  guardChunk(recType());
+};
+function stopGuard(endSession = true){
+  const was = guardRunning; guardRunning = false; clearInterval(gTick); stopMeter("gLevel");
+  if (gStream) { gStream.getTracks().forEach(t => t.stop()); gStream = null; }
+  if (gWake) { gWake.release().catch(() => {}); gWake = null; }
+  if (endSession && session) { const s = session; session = null; queue.then(() => { const fd = new FormData(); fd.append("session", s); fetch("/api/guard/end", {method: "POST", body: fd}); }); }
+  if (endSession || was) { $("guardLive").hidden = true; $("guardIdle").hidden = false; }
+}
+$("stopGuard").onclick = () => { if (gAudioSecs > 0) addHist("call", "safe", "", false); gAudioSecs = 0; stopGuard(); };
+
+/* demo audio, only with ?demo=1 (for presentations) */
+function wavBlob(samples, rate){
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+  return new Blob([buf], {type: "audio/wav"});
+}
+async function demo(file){
+  newSession(); guardRunning = true; redShown = false; queue = Promise.resolve(); beginLive();
+  try {
+    const ab = await (await fetch("/static/demo/" + file)).arrayBuffer(), c = new (window.AudioContext || window.webkitAudioContext)(), buf = await c.decodeAudioData(ab); c.close();
+    const data = buf.getChannelData(0), rate = buf.sampleRate, step = rate * CHUNK_MS / 1000;
+    for (let off = 0; off < data.length && guardRunning && !redShown; off += step) {
+      const seg = data.subarray(off, Math.min(off + step, data.length)); if (seg.length < rate) break;
+      guardUpload(wavBlob(seg, rate), "chunk.wav"); await new Promise(r => setTimeout(r, 2500));
+    }
+  } catch (e) { stopGuard(); showMsg($("guardErr"), T.eServer); }
+}
+if (params.get("demo") === "1") { $("demoRow").hidden = false; qsa("[data-demo]").forEach(b => b.onclick = () => demo(b.dataset.demo)); }
+
+/* ================= family ================= */
+let famInfo = null, inviteTimer = null;
+async function loadFamily(){
+  try { famInfo = await (await fetch("/api/family")).json(); } catch (e) { return; }
+  guardianCount = famInfo.members.length; if ($("myName") !== document.activeElement) $("myName").value = store.get("name", "") || (famInfo.senior_name !== "Mak Cik" ? famInfo.senior_name : "");
+  const box = $("guardianList"); box.replaceChildren();
+  if (!famInfo.members.length) box.append(el("p", "note", T.famNoGuardians));
+  famInfo.members.forEach(m => {
+    const row = el("div", "item"), mid = el("div", "grow"); mid.append(el("b", "", m.name), el("div", "note", T.famLinked));
+    const rm = el("button", "chip", T.famRemove); rm.type = "button"; let armed = false;
+    rm.onclick = async () => { if (!armed) { armed = true; rm.textContent = T.famRemoveSure; setTimeout(() => { armed = false; rm.textContent = T.famRemove; }, 3000); return; } await fetch("/api/family/member/" + m.id, {method: "DELETE"}); loadFamily(); };
+    row.append(el("span", "avatar", (m.name || "?").trim().charAt(0).toUpperCase()), mid, rm); box.append(row);
+  });
+  $("noTg").hidden = famInfo.telegram.enabled; $("inviteBtn").hidden = !famInfo.telegram.enabled;
+  $("guardianLink").href = "/family?lang=" + lang;
+  renderHome(); loadAlerts();
+}
+async function loadAlerts(){
+  try {
+    const {alerts} = await (await fetch("/api/family/alerts?after=0")).json(), box = $("alertList"); box.replaceChildren();
+    if (!alerts.length) { box.append(el("p", "note", T.famNoAlerts)); return; }
+    alerts.slice(-5).reverse().forEach(a => {
+      const c = el("div", "alertcard"); c.append(el("b", "", "🚨 " + ({scam:T.vScam, suspicious:T.vSuspicious, unsure:T.vUnsure}[a.verdict] || T.vUnsure)), el("div", "", "“" + a.excerpt + "”"),
+        el("div", "note", when(a.ts * 1000) + " · " + (T.src[a.source] || a.source) + (a.sent_to && a.sent_to.length ? " · Telegram: " + a.sent_to.join(", ") : ""))); box.append(c);
+    });
+  } catch (e) {}
+}
+$("saveName").onclick = async () => {
+  const n = $("myName").value.trim(); store.set("name", n);
+  try { await postJSON("/api/family/name", {name: n || "Mak Cik"}); } catch (e) {}
+  const b = $("saveName"); b.textContent = "✓"; setTimeout(() => b.textContent = T.save, 1400); renderHome();
+};
+$("inviteBtn").onclick = async () => {
+  let inv; try { inv = await api("/api/family/invite", {method: "POST"}); } catch (e) { return; }
+  const box = $("inviteBox"); if (!inv.link) return;
+  box.hidden = false; box.style.display = "flex"; $("inviteHelp").innerHTML = T.famInviteHelp; $("inviteLink").textContent = inv.link; box.dataset.link = inv.link;
+  const before = guardianCount; clearInterval(inviteTimer);
+  inviteTimer = setInterval(async () => { await loadFamily(); if (guardianCount > before) { clearInterval(inviteTimer); $("inviteHelp").textContent = T.famLinkedNow; } }, 3000); setTimeout(() => clearInterval(inviteTimer), 180000);
+};
+$("copyLink").onclick = async () => { const l = $("inviteBox").dataset.link; try { await navigator.clipboard.writeText(l); } catch (e) { const r = document.createRange(); r.selectNodeContents($("inviteLink")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } $("copyTxt").textContent = T.copied; setTimeout(() => $("copyTxt").textContent = T.copy, 1600); };
+$("shareLink").onclick = async () => { const l = $("inviteBox").dataset.link; if (navigator.share) { try { await navigator.share({title: "ScamShield", url: l}); return; } catch (e) {} } $("copyLink").click(); };
+
+/* ================= more ================= */
+function renderStats(){
+  const wk = Date.now() - 7 * 864e5, h = hist().filter(x => x.t >= wk);
+  $("stChecks").textContent = h.length; $("stScams").textContent = h.filter(x => x.verdict === "scam" || x.verdict === "suspicious").length; $("stFam").textContent = h.filter(x => x.f).length;
+}
+let tipIdx = 0;
+function renderTip(){ const wk = Math.floor(Date.now() / (7 * 864e5)); tipIdx = wk % T.tips.length; $("tipHead").textContent = T.tips[tipIdx][0]; $("tipText").textContent = T.tips[tipIdx][1]; }
+$("tipSpeak").onclick = async () => { const b = $("tipSpeak"); b.disabled = true; await speak(T.tips[tipIdx][0] + ". " + T.tips[tipIdx][1], lang); b.disabled = false; };
+
+/* ================= start ================= */
+setSize(parseInt(store.get("size", "16"), 10));
+const startLang = norm(params.get("lang")) || store.get("lang", null) || norm(navigator.language) || "en";
+applyLang(startLang);
+const startTab = (location.hash || "").slice(1);
+go(["home", "check", "call", "family", "more"].includes(startTab) ? startTab : "home");
+</script>
+</body>
+</html>

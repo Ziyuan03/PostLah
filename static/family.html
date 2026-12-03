@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScamShield Family View</title>
+<style>
+:root{
+  --bg:#F4F7F8; --surface:#fff; --fg:#14212B; --muted:#586873; --line:#CBD5DB; --accent:#0F6E66; --accent-fg:#fff;
+  --red:#C62F3A; --red-soft:#FBE5E7; --amber:#9A6200; --amber-soft:#FBEFD5; --green:#2A7A4B; --green-soft:#DFF1E6;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0E161C; --surface:#152028; --fg:#E6EEF2; --muted:#93A5B0; --line:#2A3A44; --accent:#4FC3B5; --accent-fg:#06201D;
+  --red:#FF7A83; --red-soft:#3A1A1E; --amber:#E5B04B; --amber-soft:#35290F; --green:#62C28A; --green-soft:#14301F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding:20px max(16px,env(safe-area-inset-right)) 60px max(16px,env(safe-area-inset-left))}
+main{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:1.6rem} .sub{color:var(--muted);margin:2px 0 0;font-size:1rem}
+.status{display:flex;align-items:center;gap:10px;background:var(--green-soft);border:2px solid var(--green);border-radius:14px;padding:16px}
+.status .dot{width:14px;height:14px;border-radius:50%;background:var(--green);flex:none}
+.small{font-size:.9rem;color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.alert{border-radius:16px;padding:18px;border:3px solid var(--red);background:var(--red-soft);display:flex;flex-direction:column;gap:8px}
+.alert.suspicious,.alert.unsure{border-color:var(--amber);background:var(--amber-soft)}
+.alert.new{animation:pulse 1.2s ease-out 3}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 55%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
+@media (prefers-reduced-motion:reduce){.alert.new{animation:none}}
+.alert h2{margin:0;font-size:1.25rem;color:var(--red)} .alert.suspicious h2,.alert.unsure h2{color:var(--amber)}
+.quote{font-style:italic;margin:0;word-break:break-word}
+.todo{background:var(--surface);border-radius:10px;padding:12px 14px;font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>👨‍👩‍👧 <span id="tTitle">Family view</span></h1>
+    <p class="sub" id="tSub">Alerts appear here the moment ScamShield sees a likely scam for the person you protect.</p>
+  </header>
+
+  <div class="status" id="status"><span class="dot"></span><div><b id="who">Watching…</b><div class="small" id="meta"></div></div></div>
+
+  <div class="row">
+    <button class="btn" id="sound" type="button"></button>
+    <button class="btn" id="reset" type="button"></button>
+  </div>
+
+  <section id="alerts" aria-live="assertive" style="display:flex;flex-direction:column;gap:14px"></section>
+  <p class="small" id="empty"></p>
+  <p class="small" id="tFoot"></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const L = {
+ en:{title:"Family view", sub:"Alerts appear here the moment ScamShield sees a likely scam for the person you protect.", soundOn:"🔔 Turn on alert sound", soundOff:"🔕 Turn off alert sound", clear:"Clear alerts",
+     empty:"No alerts yet. This page checks every 3 seconds.", foot:"Alerts show a short summary with numbers and links hidden. Scam hotline in Malaysia: 997.", watching:"Watching…", protecting:"Protecting {n}",
+     linked:"{n} linked on Telegram", noTg:" · Telegram not set up (alerts show here)", lost:"Connection lost, retrying…", head:"🚨 {n} may be getting a scam",
+     lab:{scam:"Likely SCAM", suspicious:"Suspicious", unsure:"Unclear"}, via:"via", src:{message:"message", "voice note":"voice note", "call coach":"Call Coach", "call guard":"Call Guard", manual:"sent by them"},
+     todo:"👉 Call {n} now. Ask them NOT to send money or share any OTP/TAC.", tg:"Also sent on Telegram to: ", ago:{s:"{n}s ago", m:"{n} min ago"}},
+ ms:{title:"Paparan keluarga", sub:"Amaran muncul di sini sebaik sahaja ScamShield nampak kemungkinan penipuan untuk orang yang anda lindungi.", soundOn:"🔔 Hidupkan bunyi amaran", soundOff:"🔕 Matikan bunyi amaran", clear:"Kosongkan amaran",
+     empty:"Belum ada amaran. Halaman ini menyemak setiap 3 saat.", foot:"Amaran menunjukkan ringkasan pendek dengan nombor dan pautan disembunyikan. Talian penipuan Malaysia: 997.", watching:"Memantau…", protecting:"Melindungi {n}",
+     linked:"{n} dipautkan di Telegram", noTg:" · Telegram belum disediakan (amaran dipaparkan di sini)", lost:"Sambungan terputus, mencuba semula…", head:"🚨 {n} mungkin sedang ditipu",
+     lab:{scam:"Kemungkinan PENIPUAN", suspicious:"Mencurigakan", unsure:"Tidak jelas"}, via:"melalui", src:{message:"mesej", "voice note":"nota suara", "call coach":"Jurulatih Panggilan", "call guard":"Pengawal Panggilan", manual:"dihantar oleh mereka"},
+     todo:"👉 Telefon {n} sekarang. Minta mereka JANGAN hantar wang atau kongsi OTP/TAC.", tg:"Juga dihantar di Telegram kepada: ", ago:{s:"{n}s lalu", m:"{n} min lalu"}},
+ zh:{title:"家人页面", sub:"当 ScamShield 发现您所守护的人可能被骗时，警报会马上显示在这里。", soundOn:"🔔 开启提示音", soundOff:"🔕 关闭提示音", clear:"清除提醒",
+     empty:"目前没有提醒。此页面每 3 秒自动检查一次。", foot:"提醒只显示简短摘要，电话号码和链接已隐藏。马来西亚反诈骗热线：997。", watching:"监控中…", protecting:"正在守护 {n}",
+     linked:"已绑定 {n} 位 Telegram 守护者", noTg:" · 尚未设置 Telegram(提醒会显示在这里)", lost:"连接中断，正在重试…", head:"🚨 {n} 可能正在被骗",
+     lab:{scam:"疑似诈骗", suspicious:"可疑", unsure:"不明确"}, via:"来源：", src:{message:"信息", "voice note":"语音", "call coach":"通话助手", "call guard":"通话守卫", manual:"对方手动发送"},
+     todo:"👉 请马上联系 {n}。叫他/她不要转账，也不要透露任何验证码(OTP/TAC)。", tg:"同时已通过 Telegram 通知：", ago:{s:"{n} 秒前", m:"{n} 分钟前"}},
+};
+const norm = l => { l = (l || "").toLowerCase(); return l.startsWith("ms") ? "ms" : l.startsWith("zh") ? "zh" : l.startsWith("en") ? "en" : null; };
+let saved = null; try { saved = localStorage.getItem("lang"); } catch (e) {}
+let lang = norm(new URLSearchParams(location.search).get("lang")) || saved || norm(navigator.language) || "en", T = L[lang] || L.en;
+document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+let lastId = 0, soundOn = false, ctx = null;
+
+$("tTitle").textContent = T.title; $("tSub").textContent = T.sub; $("reset").textContent = T.clear; $("empty").textContent = T.empty; $("tFoot").textContent = T.foot; $("who").textContent = T.watching;
+$("sound").textContent = T.soundOn; document.title = "ScamShield · " + T.title;
+$("sound").onclick = () => {
+  soundOn = !soundOn;
+  if (soundOn) { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); beep(); }
+  $("sound").textContent = soundOn ? T.soundOff : T.soundOn;
+};
+function beep(){
+  if (!ctx) return;
+  [0, .25, .5].forEach(t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .15); });
+}
+$("reset").onclick = async () => { await fetch("/api/family/reset", {method:"POST"}); $("alerts").replaceChildren(); lastId = 0; $("empty").style.display = "block"; };
+function ago(ts){ const s = Math.max(0, Math.round(Date.now() / 1000 - ts)); return s < 60 ? fmt(T.ago.s, {n: s}) : s < 3600 ? fmt(T.ago.m, {n: Math.round(s / 60)}) : new Date(ts * 1000).toLocaleTimeString(); }
+
+function card(a, isNew){
+  const el = document.createElement("article"); el.className = "alert " + a.verdict + (isNew ? " new" : "");
+  const type = a.scam_type && !["unknown", "none", "live phone call"].includes(a.scam_type) ? " · " + a.scam_type : "";
+  const h = document.createElement("h2"); h.textContent = fmt(T.head, {n: a.who});
+  const p = document.createElement("div"); p.className = "small"; p.textContent = `${T.lab[a.verdict] || a.verdict}${type} · ${T.via} ${T.src[a.source] || a.source} · ${ago(a.ts)}`;
+  const q = document.createElement("p"); q.className = "quote"; q.textContent = "“" + a.excerpt + "”";
+  const t = document.createElement("div"); t.className = "todo"; t.textContent = fmt(T.todo, {n: a.who});
+  el.append(h, p, q, t);
+  if (a.sent_to && a.sent_to.length) { const s = document.createElement("div"); s.className = "small"; s.textContent = T.tg + a.sent_to.join(", "); el.append(s); }
+  return el;
+}
+async function poll(){
+  try {
+    const f = await (await fetch("/api/family")).json();
+    $("who").textContent = fmt(T.protecting, {n: f.senior_name});
+    $("meta").textContent = fmt(T.linked, {n: f.members.length}) + (f.telegram.enabled ? "" : T.noTg);
+    const {alerts} = await (await fetch("/api/family/alerts?after=" + lastId)).json();
+    if (alerts.length) {
+      $("empty").style.display = "none";
+      alerts.forEach(a => { $("alerts").prepend(card(a, true)); lastId = Math.max(lastId, a.id); });
+      if (soundOn) beep();
+      document.title = "🚨 ScamShield";
+    }
+  } catch (e) { $("meta").textContent = T.lost; }
+}
+poll(); setInterval(poll, 3000);
+</script>
+</body>
+</html>

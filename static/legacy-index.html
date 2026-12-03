@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScamShield</title>
+<style>
+:root{
+  --bg:#F4F7F8; --surface:#fff; --fg:#14212B; --muted:#586873; --line:#CBD5DB; --accent:#0F6E66; --accent-fg:#fff;
+  --red:#C62F3A; --red-soft:#FBE5E7; --amber:#9A6200; --amber-soft:#FBEFD5; --green:#2A7A4B; --green-soft:#DFF1E6; --grey-soft:#E9EEF1;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0E161C; --surface:#152028; --fg:#E6EEF2; --muted:#93A5B0; --line:#2A3A44; --accent:#4FC3B5; --accent-fg:#06201D;
+  --red:#FF7A83; --red-soft:#3A1A1E; --amber:#E5B04B; --amber-soft:#35290F; --green:#62C28A; --green-soft:#14301F; --grey-soft:#1D2B34}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding:20px max(16px,env(safe-area-inset-right)) 60px max(16px,env(safe-area-inset-left))}
+main{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:1.7rem;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:2px 0 0;font-size:1rem}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:150px;padding:14px;font:inherit;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);resize:vertical}
+textarea:focus,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;padding:14px 20px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);flex:1;min-width:180px;font-size:1.1rem}
+.btn:disabled{opacity:.6;cursor:wait}
+.chip{font:inherit;font-size:.9rem;padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.file{position:relative}
+.file input{width:100%;padding:10px;border:2px dashed var(--line);border-radius:12px;background:var(--surface);color:var(--fg);font:inherit;font-size:.95rem}
+.small{font-size:.9rem;color:var(--muted)}
+#out{display:none;flex-direction:column;gap:14px}
+.card{border-radius:16px;padding:20px;border:2px solid;display:flex;flex-direction:column;gap:12px}
+.card.scam{background:var(--red-soft);border-color:var(--red)}
+.card.suspicious{background:var(--amber-soft);border-color:var(--amber)}
+.card.safe{background:var(--green-soft);border-color:var(--green)}
+.card.unsure{background:var(--grey-soft);border-color:var(--line)}
+.verdict{font-size:1.5rem;font-weight:800;margin:0}
+.scam .verdict{color:var(--red)} .suspicious .verdict{color:var(--amber)} .safe .verdict{color:var(--green)}
+.reply{font-size:1.2rem;white-space:pre-line;margin:0}
+h2{font-size:1rem;margin:0 0 4px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+ul,ol{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.meter{height:10px;border-radius:99px;background:var(--grey-soft);overflow:hidden}
+.meter span{display:block;height:100%;background:var(--accent)}
+.err{background:var(--red-soft);border:1px solid var(--red);color:var(--red);padding:12px 14px;border-radius:12px;display:none}
+.alert{background:var(--surface);border:2px solid var(--red);border-radius:12px;padding:12px 14px;display:none}
+footer{color:var(--muted);font-size:.85rem}
+select{font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg)}
+.btn.recording{background:var(--red);color:#fff;border-color:var(--red)}
+.heard{font-style:italic;white-space:pre-line;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🛡️ ScamShield</h1>
+    <p class="sub">Not sure if a message is a scam? Paste it or upload a screenshot.</p>
+    <p style="margin:10px 0 0"><a href="/coach" style="display:inline-block;background:var(--red);color:#fff;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:12px">📞 On a suspicious call right now? Open Call Coach</a> <a href="/guard" style="display:inline-block;margin-top:8px;background:var(--accent);color:var(--accent-fg);font-weight:700;text-decoration:none;padding:12px 18px;border-radius:12px">🛡️ Call Guard (live listening)</a></p>
+  </header>
+
+  <form id="f" class="panel" style="display:flex;flex-direction:column;gap:14px">
+    <div>
+      <label for="text">Message</label>
+      <textarea id="text" placeholder="Paste the SMS, WhatsApp message or email here…"></textarea>
+    </div>
+    <div class="file">
+      <label for="image">Or a screenshot</label>
+      <input id="image" type="file" accept="image/*">
+    </div>
+    <div class="voice">
+      <label>Or speak it (voice note)</label>
+      <div class="row">
+        <button class="btn" id="rec" type="button">🎙️ Record</button>
+        <select id="lang" aria-label="Language spoken">
+          <option value="auto">Language: auto</option>
+          <option value="ms">Bahasa Melayu</option>
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+        </select>
+        <span class="small" id="timer"></span>
+      </div>
+      <div class="small" style="margin-top:8px">Sound level (it should move when you speak):</div>
+      <div class="meter" aria-hidden="true"><span id="level" style="width:0%;background:var(--green)"></span></div>
+      <audio id="player" controls hidden style="width:100%;margin-top:10px"></audio>
+      <div class="small" id="micnote" style="margin-top:6px">Or choose a saved audio file:</div>
+      <input id="audiofile" type="file" accept="audio/*" style="margin-top:4px;width:100%;font:inherit;font-size:.95rem">
+    </div>
+    <div class="row">
+      <button class="btn primary" id="go" type="submit">Check now</button>
+      <button class="btn" id="clear" type="button">Clear</button>
+    </div>
+    <div>
+      <div class="small" style="margin-bottom:6px">Try an example:</div>
+      <div class="row" id="samples"></div>
+    </div>
+  </form>
+
+  <div class="err" id="err" role="alert"></div>
+
+  <section id="out" aria-live="polite">
+    <div class="card" id="card">
+      <p class="verdict" id="verdict"></p>
+      <p class="reply" id="reply"></p>
+      <div class="row">
+        <button class="btn" id="speak" type="button">🔊 Read aloud</button>
+        <button class="btn" id="tell" type="button">👨‍👩‍👧 Tell my family</button>
+      </div>
+      <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+      <div class="small" id="conf"></div>
+    </div>
+    <div class="panel" id="heardbox" style="display:none"><h2>What we heard</h2><p class="heard" id="heard"></p></div>
+    <div class="alert" id="alert" role="status"></div>
+    <div class="panel"><h2>What to do now</h2><ol id="steps"></ol></div>
+    <div class="panel"><h2>Why we think so</h2><ul id="flags"></ul></div>
+    <details class="panel"><summary class="small">Technical details</summary><pre class="small" id="raw" style="white-space:pre-wrap;overflow-x:auto"></pre></details>
+  </section>
+
+  <details class="panel" id="famp">
+    <summary><b>👨‍👩‍👧 Family guardians</b> <span class="small" id="famsum"></span></summary>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      <p class="small" style="margin:0">If ScamShield sees a likely scam, the people you link here are told right away. They only see a short summary with numbers and links hidden, and they can unlink any time.</p>
+      <div class="row">
+        <input id="myname" placeholder="Your name (e.g. Mak Cik Aminah)" maxlength="40" style="flex:1;min-width:200px;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg)">
+        <button class="btn" id="savename" type="button">Save</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="invite" type="button">➕ Invite a family member</button>
+        <a class="btn" href="/family" target="_blank" rel="noopener" style="text-decoration:none">Open Family view ↗</a>
+      </div>
+      <div id="invitebox" class="small" style="display:none"></div>
+      <ul id="members" class="small"></ul>
+    </div>
+  </details>
+
+  <footer>ScamShield gives advice only and can be wrong. Never share your OTP or TAC. If you already lost money, call the bank and NSRC <b>997</b> immediately.</footer>
+</main>
+
+<script>
+const SAMPLES = [
+  ["Police call (BM)", "Ini Inspektor Ahmad dari PDRM Bukit Aman. IC anda dikaitkan dengan kes pengubahan wang haram. Anda perlu pindahkan wang ke akaun selamat 1234567890123 untuk siasatan. Jangan beritahu sesiapa."],
+  ["Parcel SMS", "[PosLaju] Your parcel is held at customs. Pay RM3.50 delivery fee within 12 hours: http://poslaju-my-track.xyz/pay"],
+  ["Bank alert", "MAYBANK: Akaun anda akan disekat. Sila kemaskini maklumat di http://maybank2u-secure-login.top dan masukkan kod TAC segera."],
+  ["Family (Manglish)", "Hi mak, this is Ah Boy. I changed my number, phone rosak. Can you transfer RM2,800 to my friend's account first? Don't tell papa ya, urgent!"],
+  ["Real bank notice", "Maybank2u: You have logged in from a new device. If this was you, no action needed. Never share your TAC with anyone. Call 1-300-88-6688 if unsure."],
+];
+const $ = id => document.getElementById(id);
+const LABEL = {scam:"🔴 This is very likely a SCAM", suspicious:"🟡 Be careful: suspicious", safe:"🟢 No obvious signs of a scam", unsure:"⚪ We are not sure"};
+
+SAMPLES.forEach(([name, txt]) => {
+  const b = document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=name;
+  b.onclick = () => { $("text").value = txt; $("image").value=""; $("text").focus(); };
+  $("samples").appendChild(b);
+});
+// ---- read aloud ----
+let last = null, audioEl = null;
+$("speak").onclick = async () => {
+  if (!last) return;
+  const b = $("speak"); b.disabled = true; b.textContent = "🔊 Loading…";
+  try {
+    const r = await fetch("/api/speak", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text: last.d.result.reply_text, language: last.d.result.user_language})});
+    if (!r.ok) throw new Error((await r.json()).detail || "Could not read aloud.");
+    if (audioEl) audioEl.pause();
+    audioEl = new Audio(URL.createObjectURL(await r.blob()));
+    await audioEl.play();
+  } catch (e) { showErr(e.message); }
+  finally { b.disabled = false; b.textContent = "🔊 Read aloud"; }
+};
+
+// ---- family ----
+function showFamily(f){
+  const box = $("alert");
+  if (!f || !f.alerted) { box.style.display = "none"; return; }
+  let msg;
+  if (f.telegram_sent > 0) msg = `<b>Family alerted.</b> ${f.telegram_sent} family member${f.telegram_sent>1?"s were":" was"} told on Telegram.`;
+  else if (f.telegram && f.linked === 0) msg = `<b>Family alert recorded.</b> Nobody is linked on Telegram yet. Open “Family guardians” below to invite someone.`;
+  else msg = `<b>Family alert recorded</b> on the Family view page.`;
+  box.innerHTML = "👨‍👩‍👧 " + msg + ` <a href="/family" target="_blank" rel="noopener">Open Family view</a>`;
+  box.style.display = "block";
+}
+$("tell").onclick = async () => {
+  if (!last) return;
+  const v = last.d.result;
+  const r = await fetch("/api/family/alert", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({text: last.text || v.reply_text, verdict: v.verdict, scam_type: v.scam_type})});
+  showFamily(await r.json());
+};
+async function loadFamily(){
+  try {
+    const f = await (await fetch("/api/family")).json();
+    if (document.activeElement !== $("myname")) $("myname").value = f.senior_name;
+    $("members").replaceChildren(...f.members.map(m => { const li = document.createElement("li"); li.textContent = "✅ " + m.name + " is linked"; return li; }));
+    $("famsum").textContent = f.members.length ? `· ${f.members.length} linked` : (f.telegram.enabled ? "· none linked yet" : "· Telegram not set up");
+    return f;
+  } catch (e) { return null; }
+}
+$("savename").onclick = async () => {
+  await fetch("/api/family/name", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({name: $("myname").value})});
+  loadFamily();
+};
+$("invite").onclick = async () => {
+  const f = await loadFamily();
+  const inv = await (await fetch("/api/family/invite", {method:"POST"})).json();
+  const box = $("invitebox"); box.style.display = "block";
+  if (inv.link) {
+    box.innerHTML = `Send this link to your family member and ask them to tap <b>Start</b> in Telegram:<br><a href="${inv.link}" target="_blank" rel="noopener">${inv.link}</a>`;
+    const t = setInterval(async () => { const g = await loadFamily(); if (g && g.members.length > (f ? f.members.length : 0)) { clearInterval(t); box.textContent = "✅ Linked!"; } }, 3000);
+    setTimeout(() => clearInterval(t), 120000);
+  } else {
+    box.textContent = "Telegram is not set up yet. Alerts still appear on the Family view page, which a relative can open on their own device.";
+  }
+};
+loadFamily();
+
+// ---- voice: record in the browser, or pick a saved file ----
+let audioBlob = null, recorder = null, stream = null, tick = null, secs = 0;
+const MAX_SECS = 120;
+function setAudio(blob){
+  audioBlob = blob;
+  if (blob) { $("player").src = URL.createObjectURL(blob); $("player").hidden = false; }
+  else { $("player").removeAttribute("src"); $("player").hidden = true; }
+}
+function stopRec(){
+  if (recorder && recorder.state !== "inactive") recorder.stop();
+  clearInterval(tick); $("rec").classList.remove("recording"); $("rec").textContent = "🎙️ Record again"; $("timer").textContent = "";
+}
+function showErr(msg){ $("err").textContent = msg; $("err").style.display = "block"; }
+let audioCtx = null, raf = 0;
+function levelMeter(s){
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = audioCtx.createAnalyser(); an.fftSize = 512;
+    audioCtx.createMediaStreamSource(s).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const draw = () => {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      $("level").style.width = Math.min(100, peak * 2.2) + "%";
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+  } catch (e) { /* the meter is optional */ }
+}
+function stopMeter(){ cancelAnimationFrame(raf); if (audioCtx) { audioCtx.close(); audioCtx = null; } $("level").style.width = "0%"; }
+
+$("rec").onclick = async () => {
+  if (recorder && recorder.state === "recording") { stopRec(); return; }
+  if (!window.isSecureContext) { showErr(`Recording is blocked because this page is opened as ${location.origin}. Open http://localhost:8000 in Chrome or Edge (not the VS Code preview, not an IP address), or choose a saved audio file.`); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { showErr("This browser cannot record audio. Use Chrome, Edge or Safari, or choose a saved audio file."); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  } catch (e) {
+    const why = {NotAllowedError:"Microphone permission was blocked. Click the lock icon in the address bar, allow the microphone, then try again.",
+                 NotFoundError:"No microphone was found on this device.",
+                 NotReadableError:"Another app is using the microphone. Close it and try again."}[e.name];
+    showErr(why || `Could not open the microphone (${e.name}). Choose a saved audio file instead.`); return;
+  }
+  $("err").style.display = "none"; $("audiofile").value = "";
+  const chunks = [];
+  const type = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"].find(t => MediaRecorder.isTypeSupported(t));
+  try { recorder = type ? new MediaRecorder(stream, {mimeType:type}) : new MediaRecorder(stream); }
+  catch (e) { stream.getTracks().forEach(t => t.stop()); showErr(`Recording could not start (${e.name}).`); return; }
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onerror = e => showErr("Recording failed: " + (e.error && e.error.name || "unknown error"));
+  recorder.onstop = () => {
+    stopMeter(); stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(chunks, {type: recorder.mimeType || type || "audio/webm"});
+    if (blob.size < 1500) { setAudio(null); showErr("Nothing was recorded. Check that the right microphone is selected, speak, and record for at least 2 seconds."); return; }
+    setAudio(blob);
+  };
+  recorder.start(250); secs = 0; levelMeter(stream);
+  $("rec").classList.add("recording"); $("rec").textContent = "⏹ Stop";
+  tick = setInterval(() => { secs++; $("timer").textContent = `${secs}s / ${MAX_SECS}s`; if (secs >= MAX_SECS) stopRec(); }, 1000);
+};
+$("audiofile").onchange = () => { const f = $("audiofile").files[0]; if (f) setAudio(f); };
+
+$("clear").onclick = () => { $("text").value=""; $("image").value=""; $("audiofile").value=""; setAudio(null); $("rec").textContent="🎙️ Record"; $("out").style.display="none"; $("err").style.display="none"; };
+
+function li(list, items){ list.replaceChildren(...items.map(t => { const e=document.createElement("li"); e.textContent=t; return e; })); }
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("err").style.display="none";
+  if (recorder && recorder.state === "recording") stopRec();
+  const fd = new FormData();
+  const file = $("image").files[0];
+  let url = "/api/check";
+  if (audioBlob && !$("text").value.trim() && !file) {
+    url = "/api/voice";
+    const name = audioBlob.name || ("voice." + ((audioBlob.type.split(";")[0].split("/")[1]) || "webm"));
+    fd.append("audio", audioBlob, name);
+    fd.append("language", $("lang").value);
+  } else {
+    fd.append("text", $("text").value);
+    if (file) fd.append("image", file);
+  }
+  if (!audioBlob && !$("text").value.trim() && !file) { $("err").textContent="Please paste a message, record your voice, or upload a screenshot."; $("err").style.display="block"; return; }
+  $("go").disabled = true; $("go").textContent = url === "/api/voice" ? "Listening…" : "Checking…";
+  try {
+    const r = await fetch(url, {method:"POST", body: fd});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Something went wrong.");
+    show(data);
+  } catch (err) {
+    $("err").textContent = err.message; $("err").style.display="block";
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Check now";
+  }
+});
+
+function show(d){
+  const v = d.result;
+  $("card").className = "card " + v.verdict;
+  $("verdict").textContent = LABEL[v.verdict] || v.verdict;
+  $("reply").textContent = v.reply_text;
+  $("meter").style.width = Math.round(v.confidence*100) + "%";
+  $("conf").textContent = `Confidence ${Math.round(v.confidence*100)}%` + (v.scam_type && v.scam_type !== "none" && v.scam_type !== "unknown" ? ` · type: ${v.scam_type}` : "");
+  li($("steps"), v.what_to_do);
+  li($("flags"), v.red_flags.length ? v.red_flags : ["No specific warning signs found."]);
+  last = {d, text: d.transcript || $("text").value};
+  showFamily(d.family);
+  $("heardbox").style.display = d.transcript ? "block" : "none";
+  if (d.transcript) $("heard").textContent = "“" + d.transcript + "”";
+  $("raw").textContent = JSON.stringify({risk_score:d.risk_score, signals:d.signals, model:d.model}, null, 2);
+  $("out").style.display = "flex";
+  $("out").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+}
+</script>
+</body>
+</html>

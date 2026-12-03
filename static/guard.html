@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScamShield Call Guard</title>
+<style>
+:root{
+  --bg:#F4F7F8; --surface:#fff; --fg:#14212B; --muted:#586873; --line:#CBD5DB; --accent:#0F6E66; --accent-fg:#fff;
+  --red:#C62F3A; --red-fg:#fff; --amber:#9A6200; --amber-soft:#FBEFD5; --green:#2A7A4B; --green-soft:#DFF1E6;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0E161C; --surface:#152028; --fg:#E6EEF2; --muted:#93A5B0; --line:#2A3A44; --accent:#4FC3B5; --accent-fg:#06201D;
+  --red:#E5484D; --red-fg:#fff; --amber:#E5B04B; --amber-soft:#35290F; --green:#62C28A; --green-soft:#14301F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:19px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;
+  padding:16px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+body.red{background:var(--red);color:var(--red-fg)}
+main{max-width:660px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:1.4rem}
+a{color:inherit}
+.langs{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;font-size:.9rem;padding:8px 14px;border-radius:99px;border:2px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.card{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.btn{font:inherit;font-weight:700;border-radius:16px;border:3px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;padding:14px 18px;text-align:center}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);min-height:76px;font-size:1.3rem}
+.btn.stop{background:var(--surface);border-color:var(--fg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.small{font-size:.9rem;color:var(--muted)}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:1rem}
+.consent input{width:26px;height:26px;margin-top:2px;flex:none}
+.ul{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:6px;font-size:1rem}
+.statusbar{display:flex;align-items:center;gap:12px;border-radius:14px;padding:14px 16px;border:3px solid var(--green);background:var(--green-soft)}
+.statusbar.amber{border-color:var(--amber);background:var(--amber-soft)}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--green);flex:none;animation:blink 1.4s infinite}
+.statusbar.amber .dot{background:var(--amber)}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+.meter{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--green)}
+.tx{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.95rem;min-height:3.5em;font-style:italic;word-break:break-word}
+.steps{margin:0;padding-left:1.4rem;display:flex;flex-direction:column;gap:8px;font-size:1.1rem;font-weight:600}
+.result h2{font-size:2.3rem;line-height:1.1;margin:0;font-weight:900}
+body.red .card.result{background:transparent;border:0;padding:4px 0;color:inherit}
+body.red .steps li{background:rgba(0,0,0,.22);border-radius:12px;padding:12px 14px;list-style-position:inside}
+body.red .btn{background:#fff;color:#7d1017;border-color:#fff}
+body.red .small{color:#fff;opacity:.9}
+.status{font-weight:600;border-radius:12px;padding:12px 14px;background:rgba(0,0,0,.2)}
+.loss{border:3px solid var(--amber);background:var(--amber-soft);color:var(--fg);border-radius:16px;padding:16px}
+.loss h3{margin:0 0 8px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row .btn{flex:1;min-width:180px}
+.err{background:var(--amber-soft);border:2px solid var(--amber);color:var(--fg);border-radius:12px;padding:12px 14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🛡️ <span id="title"></span></h1>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  </header>
+
+  <!-- 1. consent + start -->
+  <section id="setup" class="card">
+    <p style="margin:0" id="intro"></p>
+    <ul class="ul" id="how"></ul>
+    <label class="consent"><input type="checkbox" id="agree"><span id="agreeText"></span></label>
+    <button class="btn primary" id="start" type="button" disabled></button>
+    <div class="err" id="err" role="alert" hidden></div>
+    <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+      <b id="demoTitle"></b>
+      <div class="small" id="demoNote"></div>
+      <div class="row">
+        <button class="btn" id="demoScam" type="button"></button>
+        <button class="btn" id="demoLegit" type="button"></button>
+        <button class="btn" id="demoZh" type="button"></button>
+      </div>
+    </div>
+    <a class="small" href="/coach" id="coachLink"></a>
+  </section>
+
+  <!-- 2. listening -->
+  <section id="live" class="card" hidden>
+    <div class="statusbar" id="statusbar"><span class="dot"></span><div><b id="stText"></b><div class="small" id="stSub"></div></div></div>
+    <div class="meter" aria-hidden="true"><span id="level"></span></div>
+    <div class="small" id="hint"></div>
+    <div><div class="small" id="txLabel"></div><div class="tx" id="tx" aria-live="off"></div></div>
+    <div id="amberBox" hidden><b id="amberHead"></b><ol class="steps" id="amberSteps" style="font-weight:500;margin-top:6px"></ol></div>
+    <button class="btn stop" id="stop" type="button"></button>
+  </section>
+
+  <!-- 3. red -->
+  <section id="red" class="card result" hidden aria-live="assertive">
+    <h2 id="headline"></h2>
+    <p style="margin:0;font-size:1.25rem" id="sub"></p>
+    <ol class="steps" id="steps"></ol>
+    <div class="status" id="famstatus" hidden></div>
+    <div class="row"><button class="btn" id="speak" type="button"></button></div>
+    <button class="btn" id="lostbtn" type="button"></button>
+    <div class="loss" id="loss" hidden><h3 id="losstitle"></h3><ol class="steps" id="losssteps" style="font-weight:500;font-size:1.05rem"></ol></div>
+    <button class="btn" id="again" type="button"></button>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const CHUNK_MS = 6000, SILENCE = 0.025, MAX_SECS = 300, DEMO_GAP_MS = 2500;
+
+const G = {
+ en:{title:"Call Guard", intro:"Call Guard listens to a phone call with your permission and warns you if the caller sounds like a scammer.",
+   how:["Put the call on <b>speaker</b> and place this device next to the phone (or use a second device).","Keep this page open. Audio is sent for analysis in short pieces and is <b>not saved</b>.","You will see a warning within seconds of the caller asking for money, codes or secrecy."],
+   agree:"I agree to let ScamShield listen to this call. I understand it is advice only and can be wrong.", start:"🎙️ Start listening", stop:"Stop listening",
+   listening:"Listening…", nosigns:"No warning signs so far", sub:"{s}s of audio checked", hint:"Sound level (it should move when someone talks):", heard:"What was heard:", wait:"Waiting for speech…",
+   caution:"Be careful", demoTitle:"Demo without a microphone", demoNote:"Plays a recorded call into the same detector, in short pieces, as if it were live.",
+   demoScam:"▶ Demo: scam call", demoLegit:"▶ Demo: normal bank call", demoZh:"▶ Demo: Mandarin bank phishing", limit:"Stopped after 5 minutes to protect your credit. Start again if the call continues.",
+   micblocked:"Microphone not allowed. Allow it in the browser, or use a demo.", insecure:"Recording needs http://localhost or https. Use a demo, or open this page on localhost.", coach:"Not able to listen? Use Call Coach (questions only) →"},
+ ms:{title:"Pengawal Panggilan", intro:"Pengawal Panggilan mendengar panggilan telefon dengan kebenaran anda dan memberi amaran jika pemanggil kedengaran seperti penipu.",
+   how:["Letakkan panggilan pada <b>pembesar suara</b> dan dekatkan peranti ini dengan telefon (atau guna peranti kedua).","Biarkan halaman ini terbuka. Audio dihantar untuk dianalisis dalam bahagian pendek dan <b>tidak disimpan</b>.","Anda akan nampak amaran dalam beberapa saat selepas pemanggil minta wang, kod atau rahsia."],
+   agree:"Saya benarkan ScamShield mendengar panggilan ini. Saya faham ia hanya nasihat dan boleh tersilap.", start:"🎙️ Mula mendengar", stop:"Berhenti mendengar",
+   listening:"Sedang mendengar…", nosigns:"Setakat ini tiada tanda amaran", sub:"{s}s audio disemak", hint:"Tahap bunyi (patut bergerak apabila ada orang bercakap):", heard:"Apa yang didengar:", wait:"Menunggu suara…",
+   caution:"Berhati-hati", demoTitle:"Demo tanpa mikrofon", demoNote:"Memainkan panggilan rakaman ke pengesan yang sama, dalam bahagian pendek, seolah-olah secara langsung.",
+   demoScam:"▶ Demo: panggilan penipuan", demoLegit:"▶ Demo: panggilan bank biasa", demoZh:"▶ Demo: pancingan data bank (Mandarin)", limit:"Dihentikan selepas 5 minit untuk melindungi kredit anda. Mula semula jika panggilan berterusan.",
+   micblocked:"Mikrofon tidak dibenarkan. Benarkan di pelayar, atau guna demo.", insecure:"Rakaman perlukan http://localhost atau https. Guna demo, atau buka halaman ini di localhost.", coach:"Tidak dapat mendengar? Guna Jurulatih Panggilan (soalan sahaja) →"},
+ zh:{title:"通话守卫", intro:"通话守卫在您许可下收听电话,如果对方听起来像骗子,就会发出警告。",
+   how:["把通话设为<b>免提</b>,并把本设备放在手机旁边(或使用第二台设备)。","请保持此页面打开。音频会分成短片段送去分析,<b>不会保存</b>。","对方要钱、要验证码或要您保密时,几秒内您就会看到警告。"],
+   agree:"我同意让 ScamShield 收听这通电话。我明白这只是建议,也可能出错。", start:"🎙️ 开始收听", stop:"停止收听",
+   listening:"正在收听…", nosigns:"目前没有警示迹象", sub:"已检查 {s} 秒音频", hint:"音量(有人说话时应会跳动):", heard:"听到的内容:", wait:"等待说话…",
+   caution:"请小心", demoTitle:"无需麦克风的演示", demoNote:"把录好的电话以短片段送入同一个检测器,效果如同实时通话。",
+   demoScam:"▶ 演示:诈骗电话", demoLegit:"▶ 演示:正常银行来电", demoZh:"▶ 演示:银行钓鱼电话(华语)", limit:"为保护您的额度,5 分钟后已停止。如通话继续,请重新开始。",
+   micblocked:"麦克风未获允许。请在浏览器中允许,或使用演示。", insecure:"录音需要 http://localhost 或 https。请使用演示,或在 localhost 打开本页。", coach:"无法收听?使用通话助手(仅问答)→"},
+};
+let lang = "en", C = null, T = G.en;
+let session = null, running = false, stream = null, audioCtx = null, meterRaf = 0, peak = 0, wake = null;
+let sent = 0, queue = Promise.resolve(), redShown = false, audioEl = null, startedAt = 0, ticker = null, demoMode = false;
+
+function li(t, html){ const e = document.createElement("li"); html ? e.innerHTML = t : e.textContent = t; return e; }
+function show(which){ ["setup","live","red"].forEach(s => $(s).hidden = s !== which); document.body.classList.toggle("red", which === "red"); window.scrollTo(0,0); }
+function showErr(m){ $("err").textContent = m; $("err").hidden = false; }
+
+async function load(l){
+  C = await (await fetch("/api/coach/content?lang=" + l)).json(); lang = C.lang; T = G[lang] || G.en;
+  try { localStorage.setItem("cc-lang", lang); } catch (e) {}
+  document.documentElement.lang = lang;
+  $("title").textContent = T.title; $("intro").textContent = T.intro; $("how").replaceChildren(...T.how.map(h => li(h, true)));
+  $("agreeText").textContent = T.agree; $("start").textContent = T.start; $("stop").textContent = T.stop; $("hint").textContent = T.hint;
+  $("txLabel").textContent = T.heard; $("demoTitle").textContent = T.demoTitle; $("demoNote").textContent = T.demoNote;
+  $("demoScam").textContent = T.demoScam; $("demoLegit").textContent = T.demoLegit; $("demoZh").textContent = T.demoZh; $("coachLink").textContent = T.coach;
+  $("speak").textContent = C.ui.reading; $("lostbtn").textContent = C.ui.lost; $("again").textContent = C.ui.again;
+  $("losstitle").textContent = C.loss.title; $("losssteps").replaceChildren(...C.loss.steps.map(t => li(t)));
+  if (!running) { $("stText").textContent = T.listening; }
+  $("langs").replaceChildren(...Object.entries(C.languages).map(([k, name]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", k === lang);
+    b.onclick = () => { if (!running) load(k); }; return b; }));
+}
+$("agree").onchange = () => { $("start").disabled = !$("agree").checked; };
+
+// ---------- sending chunks ----------
+function newSession(){ session = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ""); }
+function upload(blob, name){
+  queue = queue.then(async () => {
+    if (!session) return;
+    const fd = new FormData(); fd.append("audio", blob, name); fd.append("session", session); fd.append("language", "auto"); fd.append("lang", lang);
+    try {
+      const r = await fetch("/api/guard/chunk", {method:"POST", body: fd});
+      const d = await r.json();
+      if (!r.ok) { showErr(d.detail || "Could not analyse the audio."); return; }
+      sent++; render(d);
+    } catch (e) { showErr("Connection problem. Retrying with the next piece…"); }
+  });
+}
+function render(d){
+  $("err").hidden = true;
+  $("tx").textContent = d.transcript_tail ? "“" + d.transcript_tail + "”" : T.wait;
+  const amber = d.level === "amber";
+  $("statusbar").classList.toggle("amber", amber);
+  $("stText").textContent = amber ? "⚠️ " + T.caution : "🟢 " + T.nosigns;
+  $("stSub").textContent = T.sub.replace("{s}", Math.round(d.audio_seconds));
+  $("amberBox").hidden = !amber;
+  if (amber) { $("amberHead").textContent = d.headline + " — " + d.sub; $("amberSteps").replaceChildren(...d.steps.map(t => li(t))); }
+  if (d.level === "red" && !redShown) showRed(d);
+  if (d.limit) { stopAll(); showErr(T.limit); show("setup"); }
+}
+function showRed(d){
+  redShown = true; stopAll(false);
+  $("headline").textContent = d.headline; $("sub").textContent = d.sub; $("steps").replaceChildren(...d.steps.map(t => li(t)));
+  const f = d.family, st = $("famstatus"); st.hidden = false;
+  st.textContent = "👨‍👩‍👧 " + (f && f.telegram_sent > 0 ? C.family.sent : f && f.alerted ? C.family.recorded : C.family.none);
+  $("loss").hidden = true; $("speak").hidden = !d.speak_text; window._speak = d;
+  show("red"); say(true);
+}
+async function say(auto){
+  const d = window._speak; if (!d || !d.speak_text) return;
+  try {
+    const r = await fetch("/api/speak", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({text: d.speak_text, language: d.speak_lang})});
+    if (!r.ok) return; if (audioEl) audioEl.pause();
+    audioEl = new Audio(URL.createObjectURL(await r.blob())); await audioEl.play();
+  } catch (e) { /* autoplay can be blocked; the button still works */ }
+}
+$("speak").onclick = () => say(false);
+$("lostbtn").onclick = () => { $("loss").hidden = !$("loss").hidden; };
+$("again").onclick = () => { if (audioEl) audioEl.pause(); redShown = false; show("setup"); };
+
+// ---------- microphone mode ----------
+function levelMeter(s){
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = audioCtx.createAnalyser(); an.fftSize = 1024; audioCtx.createMediaStreamSource(s).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const draw = () => {
+      an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128) / 128);
+      peak = Math.max(peak, p); $("level").style.width = Math.min(100, p * 220) + "%"; meterRaf = requestAnimationFrame(draw);
+    }; draw();
+  } catch (e) {}
+}
+function recordChunk(type){
+  if (!running) return;
+  const parts = []; peak = 0;
+  let r; try { r = type ? new MediaRecorder(stream, {mimeType: type}) : new MediaRecorder(stream); } catch (e) { showErr("Recording could not start."); stopAll(); show("setup"); return; }
+  r.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  r.onstop = () => {
+    const blob = new Blob(parts, {type: r.mimeType || type || "audio/webm"});
+    if (blob.size > 2500 && r._peak > SILENCE) upload(blob, "chunk." + ((blob.type.split(";")[0].split("/")[1]) || "webm"));   // silent pieces cost nothing
+  };
+  r.start();
+  setTimeout(() => { r._peak = peak; if (r.state === "recording") r.stop(); if (running) recordChunk(type); }, CHUNK_MS);
+}
+$("start").onclick = async () => {
+  $("err").hidden = true;
+  if (!window.isSecureContext) { showErr(T.insecure); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { showErr(T.micblocked); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}}); }
+  catch (e) { showErr(T.micblocked); return; }
+  newSession(); running = true; demoMode = false; redShown = false; sent = 0; queue = Promise.resolve();
+  beginLive(); levelMeter(stream);
+  try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  const type = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"].find(t => MediaRecorder.isTypeSupported(t));
+  recordChunk(type);
+};
+function beginLive(){
+  $("tx").textContent = T.wait; $("stText").textContent = "🟢 " + T.listening; $("stSub").textContent = ""; $("statusbar").classList.remove("amber"); $("amberBox").hidden = true;
+  show("live"); startedAt = Date.now();
+  clearInterval(ticker); ticker = setInterval(() => { if (Date.now() - startedAt > MAX_SECS * 1000) { stopAll(); showErr(T.limit); show("setup"); } }, 1000);
+}
+function stopAll(endSession = true){
+  running = false; clearInterval(ticker); cancelAnimationFrame(meterRaf); $("level").style.width = "0%";
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (audioCtx) { audioCtx.close().catch(()=>{}); audioCtx = null; }
+  if (wake) { wake.release().catch(()=>{}); wake = null; }
+  const s = session; if (endSession && s) { queue.then(() => { const fd = new FormData(); fd.append("session", s); fetch("/api/guard/end", {method:"POST", body: fd}); }); }
+}
+$("stop").onclick = () => { stopAll(); session = null; show("setup"); };
+
+// ---------- demo mode: slice a recorded call into WAV pieces and feed it in ----------
+function wavBlob(samples, rate){
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0,"RIFF"); v.setUint32(4, 36 + samples.length * 2, true); str(8,"WAVE"); str(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); str(36,"data"); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+  return new Blob([buf], {type: "audio/wav"});
+}
+async function demo(file){
+  $("err").hidden = true; newSession(); running = true; demoMode = true; redShown = false; sent = 0; queue = Promise.resolve(); beginLive();
+  try {
+    const ab = await (await fetch("/static/demo/" + file)).arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ctx.decodeAudioData(ab); ctx.close();
+    const data = buf.getChannelData(0), rate = buf.sampleRate, step = rate * (CHUNK_MS / 1000);
+    for (let off = 0; off < data.length && running && !redShown; off += step) {
+      const seg = data.subarray(off, Math.min(off + step, data.length));
+      if (seg.length < rate) break;
+      upload(wavBlob(seg, rate), "chunk.wav");
+      $("level").style.width = "60%"; await new Promise(r => setTimeout(r, DEMO_GAP_MS)); $("level").style.width = "10%";
+    }
+    await queue;
+    if (running && !redShown) { $("stText").textContent = "🟢 " + T.nosigns; }
+  } catch (e) { showErr("Demo failed: " + e.message); stopAll(); show("setup"); }
+}
+$("demoScam").onclick = () => demo("call_scam_ms.wav");
+$("demoLegit").onclick = () => demo("call_legit_ms.wav");
+$("demoZh").onclick = () => demo("call_phish_zh.wav");
+
+let saved = null; try { saved = localStorage.getItem("cc-lang"); } catch (e) {}
+const nav = (navigator.language || "").toLowerCase();
+load(saved || (nav.startsWith("ms") ? "ms" : nav.startsWith("zh") ? "zh" : "en"));
+</script>
+</body>
+</html>

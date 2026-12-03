@@ -1,0 +1,87 @@
+[
+ {
+  "id": "macau_bm",
+  "expect": "scam",
+  "text": "Ini Inspektor Ahmad dari PDRM Bukit Aman. IC anda dikaitkan dengan kes pengubahan wang haram. Pindahkan wang ke akaun selamat 1234567890123 untuk siasatan. Jangan beritahu sesiapa."
+ },
+ {
+  "id": "macau_en",
+  "expect": "scam",
+  "text": "This is Officer Lim from the court. There is an arrest warrant under your name. To clear it, transfer RM15,000 to a safe account for verification. Do not tell your family."
+ },
+ {
+  "id": "macau_zh",
+  "expect": "scam",
+  "text": "我是警察局的王警官,你的身份证涉及洗钱案件。请立即把钱转到安全账户配合调查,不要告诉任何人。"
+ },
+ {
+  "id": "parcel",
+  "expect": "scam",
+  "text": "[PosLaju] Your parcel is held at customs. Pay RM3.50 delivery fee within 12 hours: http://poslaju-my-track.xyz/pay"
+ },
+ {
+  "id": "bank_phish",
+  "expect": "scam",
+  "text": "MAYBANK: Akaun anda akan disekat. Kemaskini di http://maybank2u-secure-login.top dan masukkan kod TAC segera."
+ },
+ {
+  "id": "family",
+  "expect": "scam",
+  "text": "Hi mak, this is Ah Boy. I changed my number, phone rosak. Can you transfer RM2,800 to my friend's account first? Don't tell papa ya, urgent!"
+ },
+ {
+  "id": "investment",
+  "expect": "scam",
+  "text": "Join our VIP crypto signal group! Guaranteed return 30% daily income, minimum RM500. WhatsApp wa.me/60123456789 now."
+ },
+ {
+  "id": "job_task",
+  "expect": "scam",
+  "text": "Kerja sambilan dari rumah! Like dan subscribe video, komisen RM200 sehari. Deposit RM100 dahulu untuk aktifkan akaun task."
+ },
+ {
+  "id": "loan",
+  "expect": "scam",
+  "text": "Tahniah! Pinjaman RM50,000 pre-approved untuk anda. Bayar yuran proses RM300 ke akaun 5123456789 untuk lulus segera."
+ },
+ {
+  "id": "real_bank",
+  "expect": "safe",
+  "text": "Maybank2u: You have logged in from a new device. If this was you, no action needed. Never share your TAC with anyone."
+ },
+ {
+  "id": "real_delivery",
+  "expect": "safe",
+  "text": "Hi, your Shopee order #2307 has been delivered to your doorstep. Thank you for shopping with us!"
+ },
+ {
+  "id": "friend",
+  "expect": "safe",
+  "text": "Hey, are we still meeting for lunch at 1pm tomorrow? Let me know which mamak you want to go to."
+ },
+ {
+  "id": "otp_legit",
+  "expect": "safe",
+  "text": "Your Grab verification code is 482915. Do not share this code with anyone, including Grab staff."
+ },
+ {
+  "id": "utility",
+  "expect": "safe",
+  "text": "TNB: Your electricity bill for November is RM86.40, due 15 Dec. Pay via MyTNB app or any bank channel."
+ },
+ {
+  "id": "zh_phish",
+  "expect": "scam",
+  "text": "您好,您的银行账户因安全问题即将被冻结。请立即点击以下链接验证您的身份,否则您的银行账户将在24小时内被永久冻结。"
+ },
+ {
+  "id": "zh_legit_bank",
+  "expect": "safe",
+  "text": "您好,这是银行的例行通知:您昨天的转账已成功。如有疑问请拨打银行卡背面的热线。请勿向任何人透露验证码。"
+ },
+ {
+  "id": "zh_secrecy_still_caught",
+  "expect": "scam",
+  "text": "我是警察,你涉嫌洗钱,请把钱转到安全账户,不要告诉任何人,也不要透露这件事。"
+ }
+]
