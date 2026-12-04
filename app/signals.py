@@ -120,7 +120,9 @@ def extract(text: str) -> dict:
     # Warnings like "never share your TAC" are not OTP requests, so drop those sentences first.
     warn = re.compile(r"\b(?:never|do not|don'?t|jangan|tidak akan)\s+(?:\w+\s+){0,3}?(?:share|disclose|reveal|kongsi)\b(?:\s+\w+){0,6}", re.I)
     warn_zh = re.compile(r"(?:请勿|請勿|不要|切勿|千万不要|千萬不要|不可|不得|绝不会|絕不會)[^。！？!?\n]{0,6}(?:透露|泄露|泄漏|洩露|分享|提供|告诉|告訴|给|給)[^。！？!?\n]{0,8}(?:验证码|驗證碼|密码|密碼|OTP|TAC|短信码|密令)")
-    cue_text = warn_zh.sub(" ", warn.sub(" ", text))
+    warn_ask = re.compile(r"\b(?:will|would|do|does)?\s*(?:never|not ever)\s+(?:ever\s+)?(?:ask|asks|request|call you|contact you)\b[^.!?\n]{0,90}|\b(?:tidak akan|takkan|tak akan)\s+(?:pernah\s+)?(?:meminta|minta|menghubungi|telefon)\b[^.!?\n]{0,90}", re.I)
+    warn_ask_zh = re.compile(r"(?:绝不会|絕不會|永远不会|永遠不會|不会|不會)(?:主动)?(?:要求|叫您|叫你|让您|讓您|致电|致電|打电话|打電話)[^。！？!?\n]{0,40}")
+    cue_text = warn_ask_zh.sub(" ", warn_ask.sub(" ", warn_zh.sub(" ", warn.sub(" ", text))))
     cues = [label for label, rx in CUE_RES if rx.search(cue_text)]
     # An automatic message that just delivers a code ("Your TAC ... is 482913") is normal, not a request.
     if DELIVERY_RE.search(text) and not urls:

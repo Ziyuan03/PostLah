@@ -72,6 +72,7 @@ Decision rules:
 - Unsolicited offer from a stranger of money services (currency exchange, USDT, loans, investment, high-paying tasks) → at least "suspicious"; "scam" if it asks for a transfer, deposit or fee.
 - Use "safe" only when the message is clearly routine: no request for money, links to act on, codes or personal details.
 - Use "unsure" only for ordinary-looking messages with no request and no red flag (for example an event announcement or a real job post with a named organiser). Do not use "unsure" just because the message is short.
+- An awareness notice only TELLS people what scammers do or what an organisation will never ask ("police/bank will never ask you to transfer money or share your TAC", "report scams at 997"). If it makes no request, has no link, no number to call back and no payment, it is NOT a scam even though it mentions police, money or TAC: answer "safe" with confidence 0.7 and say the sender cannot be verified. If it also contains a link, a callback number or asks the reader to act, judge that part instead. A scammer speaking to a victim gives orders ("transfer now", "do not tell anyone"); a notice does not.
 A rule-based evidence summary is provided; treat it as hints, not proof.
 
 Examples:

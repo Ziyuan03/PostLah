@@ -22,7 +22,7 @@ ASR_RM_PER_SEC = 0.0002
 TTS_RM_PER_1K_CHARS = 0.08
 
 BUDGET_RM = float(os.getenv("BUDGET_RM", "12"))          # hard stop, keep well below the credit balance
-MAX_CALLS_PER_MIN = int(os.getenv("MAX_CALLS_PER_MIN", "20"))  # ILMU's limit is 60/min per model, shared by the org
+MAX_CALLS_PER_MIN = int(os.getenv("MAX_CALLS_PER_MIN", "40"))  # ILMU's limit is 60/min per model, shared by the org
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 DATA.mkdir(exist_ok=True)

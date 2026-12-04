@@ -1,4 +1,4 @@
-"""Call Guard: opt-in live listening. The browser sends short audio chunks (about 6 s each).
+"""Call Guard: opt-in live listening. The browser sends short audio chunks (about 4 s each).
 
 Per chunk: speech-to-text, then fast rule checks on the running transcript. The AI model also reads the call
 every ~12 s (when there are enough new words), but a rule-based red warning never waits for it.
@@ -13,7 +13,7 @@ from . import analyst, coach, family, signals as sig, voice
 
 MAX_AUDIO_SECONDS = 300      # per session, so a forgotten tab cannot spend credits all afternoon
 SESSION_TTL = 1800
-LLM_EVERY_N_CHUNKS = 2       # the model re-reads the call every 2nd piece (about every 12 s of audio)
+LLM_EVERY_N_CHUNKS = 3       # the model re-reads the call every 3rd piece (about every 12 s of audio)
 WINDOW_CHARS = 1800          # how much of the recent transcript the checks look at
 RED, AMBER = 60, 30          # rule-score thresholds (see signals.risk_score)
 
