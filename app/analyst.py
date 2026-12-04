@@ -52,8 +52,11 @@ Common scams in Malaysia:
 - Love or romance scam.
 - Part-time job or task scam paying per click, like or task.
 - Fake online shop or non-delivery.
-- Fake loan or "pre-approved" offer asking for a fee first.
+- Fake loan or "pre-approved" offer asking for a fee first (手续费, processing fee, yuran pemprosesan, 先支付). Any loan that asks for money before releasing the loan is a scam: licensed lenders deduct fees from the loan.
 - Family impersonation ("Mak, I changed number, please transfer").
+- Account "abnormal / unusual activity" phishing: says your account has a problem or will be restricted, and asks you to verify or click within a deadline (e.g. 48 hours). Common in Chinese: 账户异常, 安全验证, 官方验证.
+- Fake system or device warning sent as a chat or SMS: "virus detected", "external language installation pack", "your phone is hacked", "storage full". Real phones and apps never warn you through WhatsApp or SMS.
+- Unlicensed money changer or USDT/crypto exchange offered by a stranger ("国外换汇", "实时汇率", "收U出U", "best rate"). These are illegal in Malaysia and often used for fraud or money mule accounts.
 
 Red flags: urgency, secrecy, fear or threats, asking to transfer money or share OTP/TAC, lookalike or shortened links, unknown number claiming to be an authority, too-good-to-be-true offers.
 
@@ -61,7 +64,22 @@ Real banks, police, courts and LHDN never ask you to transfer money to a safe ac
 
 Legitimate messages are common. An automatic message that only delivers a verification code (OTP/TAC) the user just requested, and warns "do not share this code", is NORMAL and safe. It becomes a scam only when someone asks the user to SEND, READ OUT or ENTER a code on a link, or when it arrives with a threat, a transfer request or a suspicious link. Bills, delivery notices and chats between friends with no request for money, secrets or links are also normal.
 
-Be calibrated. Use "safe" only when the message is clearly routine and contains no request for money, links to act on, or secrets. Use "unsure" when evidence is thin. A rule-based evidence summary is provided; treat it as hints, not proof.
+Users only send messages they already find odd, and a message may be cut off: a missing link or ending does not make it safer.
+
+Decision rules:
+- Account or security warning + asks to click, verify or log in (especially with a deadline) → "scam", confidence 0.85 or more, even if no link is visible.
+- Fake system, virus or app warning sent as a message → "scam".
+- Unsolicited offer from a stranger of money services (currency exchange, USDT, loans, investment, high-paying tasks) → at least "suspicious"; "scam" if it asks for a transfer, deposit or fee.
+- Use "safe" only when the message is clearly routine: no request for money, links to act on, codes or personal details.
+- Use "unsure" only for ordinary-looking messages with no request and no red flag (for example an event announcement or a real job post with a named organiser). Do not use "unsure" just because the message is short.
+A rule-based evidence summary is provided; treat it as hints, not proof.
+
+Examples:
+"您的账户存在异常，请在24小时内点击链接完成安全验证" → scam, phishing, 0.9
+"Dear user, your phone has a virus from an external installation pack, tap to clean" → scam, phishing, 0.9
+"实时汇率，国外换汇，安全保障，有需要的找我" → suspicious, money_changer, 0.7
+"恭喜！您已获批贷款RM50,000，只需先支付RM300手续费即可放款" → scam, loan, 0.9
+"Kem kepimpinan kanak-kanak 2H1M, perlukan jurugambar, hubungi Cikgu Aina" → unsure, none, 0.5
 
 Reply ONLY with one JSON object with these keys:
 verdict: "scam" | "suspicious" | "safe" | "unsure"
@@ -119,16 +137,19 @@ CUE_LABELS = {  # shown to the user when the AI is unavailable and only the rule
     "en": {"urgency": "pressure to act fast", "secrecy": "asks you to keep a secret", "otp_request": "asks for an OTP or TAC", "safe_account": "asks you to move money to a safe account",
            "authority_threat": "claims to be police, court or a bank", "parcel": "parcel or customs fee", "prize_or_loan": "prize or loan offer", "investment": "guaranteed investment",
            "job_task": "paid online tasks", "family_impersonation": "pretends to be a relative", "payment_request": "asks for a payment", "account_threat": "threatens to freeze your account",
-           "click_link": "asks you to click a link", "verify_identity": "asks you to verify your identity"},
+           "click_link": "asks you to click a link", "verify_identity": "asks you to verify your identity", "money_exchange": "unlicensed money exchange", "fake_system_alert": "fake phone or system warning", "unsolicited_offer": "stranger offering a service", "advance_fee": "asks for a fee before you get money"},
     "ms": {"urgency": "desakan untuk bertindak cepat", "secrecy": "suruh anda berahsia", "otp_request": "minta OTP atau TAC", "safe_account": "suruh pindah wang ke akaun selamat",
            "authority_threat": "mengaku polis, mahkamah atau bank", "parcel": "yuran bungkusan atau kastam", "prize_or_loan": "tawaran hadiah atau pinjaman", "investment": "pelaburan dijamin",
            "job_task": "tugasan dalam talian berbayar", "family_impersonation": "berpura-pura jadi saudara", "payment_request": "minta bayaran", "account_threat": "ugut bekukan akaun anda",
-           "click_link": "suruh klik pautan", "verify_identity": "suruh sahkan identiti anda"},
+           "click_link": "suruh klik pautan", "verify_identity": "suruh sahkan identiti anda", "money_exchange": "tukaran wang tanpa lesen", "fake_system_alert": "amaran sistem atau telefon palsu", "unsolicited_offer": "orang asing menawarkan perkhidmatan", "advance_fee": "minta bayaran dahulu sebelum dapat wang"},
     "zh": {"urgency": "催促您尽快行动", "secrecy": "要求您保密", "otp_request": "索要验证码(OTP/TAC)", "safe_account": "要求把钱转到安全账户",
            "authority_threat": "自称警察、法院或银行", "parcel": "包裹或海关费用", "prize_or_loan": "中奖或贷款优惠", "investment": "保证回报的投资",
            "job_task": "付费网络任务", "family_impersonation": "冒充亲人", "payment_request": "要求付款", "account_threat": "威胁冻结您的账户",
-           "click_link": "要求点击链接", "verify_identity": "要求验证身份"},
+           "click_link": "要求点击链接", "verify_identity": "要求验证身份", "money_exchange": "非法换汇", "fake_system_alert": "假冒的系统或手机警告", "unsolicited_offer": "陌生人主动推销服务", "advance_fee": "要求先付费才放款"},
 }
+
+
+RANK = {"safe": 0, "unsure": 1, "suspicious": 2, "scam": 3}
 
 
 def _lang(l: str) -> str:
@@ -186,15 +207,25 @@ def analyze(text: str = "", image_bytes: Optional[bytes] = None, image_mime: str
             raw = resp.choices[0].message.content or ""
             verdict = Verdict(**_extract_json(raw))
             from_ai = True
-        except Exception:  # bad output, network, auth, rate limit: fall back to the rule-based answer
+        except Exception as e:  # bad output, network, auth, rate limit: fall back to the rule-based answer
+            print(f"[analyst] AI call failed, using rules only: {type(e).__name__}: {str(e)[:300]}", flush=True)
             verdict = _fallback(signals, lang)
     if lang:
         verdict.user_language = lang
 
-    # Safety net: strong rule evidence should never come back as "safe".
-    if verdict.verdict == "safe" and sig.risk_score(signals) >= 60:
-        verdict.verdict = "suspicious"
-        verdict.red_flags.append(CUE_LABELS[_lang(lang)]["urgency"])
+    # Safety net: strong rule evidence sets a minimum verdict, so the model can raise it but never lower it.
+    score = sig.risk_score(signals)
+    floor = "scam" if score >= 75 else "suspicious" if score >= 40 else None
+    if floor and RANK[verdict.verdict] < RANK[floor]:
+        L = _lang(lang or verdict.user_language)
+        verdict.verdict = floor
+        verdict.confidence = max(verdict.confidence, 0.8 if floor == "scam" else 0.6)
+        verdict.reply_text = FALLBACK[L][floor]
+        labels = CUE_LABELS[L]
+        verdict.red_flags = (verdict.red_flags + [labels.get(c, c) for c in signals["cues"] if labels.get(c, c) not in verdict.red_flags])[:4]
+        if not verdict.what_to_do:
+            verdict.what_to_do = FALLBACK[L]["steps"]
+        verdict.alert_family = floor == "scam" and score >= 85
 
     out = {
         "result": verdict.model_dump(),

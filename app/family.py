@@ -3,8 +3,12 @@
 Linking uses a one-time code: the senior taps "Invite", the relative opens the Telegram link and taps Start.
 The bot is polled with getUpdates in a background thread, so no public URL or webhook is needed.
 Only a redacted excerpt is sent, and only to people who have linked themselves.
+
+Every user (one phone/browser) has a private random id, so each user has their own name, guardians and
+alerts. One bot serves everyone; an invite code remembers which user made it.
 """
 import json
+import locale
 import os
 import re
 import secrets
@@ -40,15 +44,59 @@ MSG = {
 }
 
 
+UID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+DEFAULT_NAME = "Mak Cik"
+
+
+def valid_uid(uid: str | None) -> bool:
+    return bool(uid) and bool(UID_RE.match(uid))
+
+
+def _new_user() -> dict:
+    return {"senior_name": DEFAULT_NAME, "members": [], "alerts": [], "next_id": 1,
+            "watch": secrets.token_urlsafe(12), "created": time.time()}
+
+
 def _load() -> dict:
     try:
-        return json.loads(FILE.read_text())
+        raw = FILE.read_bytes()
+        try:
+            s = json.loads(raw.decode("utf-8"))
+        except UnicodeDecodeError:  # file saved by an older version in the Windows default encoding
+            s = json.loads(raw.decode(locale.getpreferredencoding(False), errors="replace"))
     except Exception:
-        return {"senior_name": "Mak Cik", "members": [], "invites": {}, "alerts": [], "next_id": 1}
+        s = {}
+    if "users" not in s:  # old single-user file: keep it under a "legacy" user so nothing crashes
+        old = s if s.get("members") is not None else None
+        s = {"users": {}, "invites": {}}
+        if old:
+            u = _new_user()
+            u.update({k: old[k] for k in ("senior_name", "members", "alerts", "next_id") if k in old})
+            s["users"]["legacy"] = u
+    s.setdefault("invites", {})
+    return s
 
 
 def _save(s: dict) -> None:
-    FILE.write_text(json.dumps(s, ensure_ascii=False))
+    FILE.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")  # utf-8 so emojis work on Windows too
+
+
+def _user(s: dict, uid: str) -> dict:
+    """Get (or create) this user's record inside the loaded state."""
+    u = s["users"].get(uid)
+    if u is None:
+        u = s["users"][uid] = _new_user()
+    u.setdefault("watch", secrets.token_urlsafe(12))
+    return u
+
+
+def uid_for_watch(token: str | None) -> str | None:
+    if not token:
+        return None
+    for uid, u in _load()["users"].items():
+        if u.get("watch") and secrets.compare_digest(u["watch"], token):
+            return uid
+    return None
 
 
 # ---------- Telegram ----------
@@ -87,22 +135,28 @@ def _handle_update(u: dict) -> None:
         with _lock:
             s = _load()
             inv = s["invites"].get(code)
-            if inv and time.time() - inv["created"] < INVITE_TTL:
+            if inv and inv.get("uid") and time.time() - inv["created"] < INVITE_TTL:
+                u = _user(s, inv["uid"])
                 name = (msg.get("from") or {}).get("first_name") or "Family"
-                s["members"] = [m for m in s["members"] if m["chat_id"] != chat]
-                s["members"].append({"id": secrets.token_hex(4), "name": name, "chat_id": chat, "linked_at": time.time()})
+                u["members"] = [m for m in u["members"] if m["chat_id"] != chat]
+                u["members"].append({"id": secrets.token_hex(4), "name": name, "chat_id": chat, "linked_at": time.time()})
                 del s["invites"][code]
                 _save(s)
-                who = s["senior_name"]
+                who = u["senior_name"]
                 _tg("sendMessage", chat_id=chat, text=f"✅ You are now linked as a family guardian for {who}.\nIf ScamShield sees a likely scam, you will get a message here. Send /stop to unlink.")
             else:
                 _tg("sendMessage", chat_id=chat, text="This invite link is not valid or has expired. Ask your family member to create a new invite in ScamShield.")
     elif text.startswith("/stop"):
         with _lock:
             s = _load()
-            s["members"] = [m for m in s["members"] if m["chat_id"] != chat]
+            names = []
+            for u in s["users"].values():
+                if any(m["chat_id"] == chat for m in u["members"]):
+                    names.append(u["senior_name"])
+                    u["members"] = [m for m in u["members"] if m["chat_id"] != chat]
             _save(s)
-        _tg("sendMessage", chat_id=chat, text="You are unlinked. You will not get alerts any more.")
+        who = ", ".join(names)
+        _tg("sendMessage", chat_id=chat, text=f"You are unlinked{' from ' + who if who else ''}. You will not get alerts any more.")
 
 
 def _poll_loop() -> None:
@@ -127,41 +181,44 @@ def start_polling() -> None:
         threading.Thread(target=_poll_loop, daemon=True, name="telegram-poll").start()
 
 
-# ---------- public API used by the web app ----------
-def info() -> dict:
-    s = _load()
+# ---------- public API used by the web app (every call is for one user) ----------
+def info(uid: str) -> dict:
+    with _lock:
+        s = _load(); u = _user(s, uid); _save(s)
     return {
-        "senior_name": s["senior_name"],
-        "members": [{"id": m["id"], "name": m["name"]} for m in s["members"]],
+        "senior_name": u["senior_name"],
+        "members": [{"id": m["id"], "name": m["name"]} for m in u["members"]],
         "telegram": {"enabled": telegram_enabled(), "bot": bot_username()},
+        "watch": u["watch"],
     }
 
 
-def set_name(name: str) -> None:
-    name = re.sub(r"[^\w\s.'-]", "", name, flags=re.U).strip()[:40] or "Mak Cik"
+def set_name(uid: str, name: str) -> None:
+    name = re.sub(r"[^\w\s.'-]", "", name, flags=re.U).strip()[:40] or DEFAULT_NAME
     with _lock:
-        s = _load(); s["senior_name"] = name; _save(s)
+        s = _load(); _user(s, uid)["senior_name"] = name; _save(s)
 
 
-def create_invite() -> dict:
+def create_invite(uid: str) -> dict:
     code = secrets.token_urlsafe(6).replace("-", "a").replace("_", "b")
     with _lock:
         s = _load()
+        _user(s, uid)
         s["invites"] = {c: v for c, v in s["invites"].items() if time.time() - v["created"] < INVITE_TTL}
-        s["invites"][code] = {"created": time.time()}
+        s["invites"][code] = {"created": time.time(), "uid": uid}
         _save(s)
     bot = bot_username()
     return {"code": code, "link": f"https://t.me/{bot}?start={code}" if bot else None}
 
 
-def remove_member(member_id: str) -> None:
+def remove_member(uid: str, member_id: str) -> None:
     with _lock:
-        s = _load(); s["members"] = [m for m in s["members"] if m["id"] != member_id]; _save(s)
+        s = _load(); u = _user(s, uid); u["members"] = [m for m in u["members"] if m["id"] != member_id]; _save(s)
 
 
-def reset_alerts() -> None:
+def reset_alerts(uid: str) -> None:
     with _lock:
-        s = _load(); s["alerts"] = []; _save(s)
+        s = _load(); _user(s, uid)["alerts"] = []; _save(s)
 
 
 def redact(text: str, limit: int = 160) -> str:
@@ -171,19 +228,21 @@ def redact(text: str, limit: int = 160) -> str:
     return (t[:limit] + "…") if len(t) > limit else t
 
 
-def alerts_after(after: int) -> list[dict]:
-    return [a for a in _load()["alerts"] if a["id"] > after]
+def alerts_after(uid: str, after: int) -> list[dict]:
+    u = _load()["users"].get(uid) or {}
+    return [a for a in u.get("alerts", []) if a["id"] > after]
 
 
-def notify(result: dict, text: str, source: str, force: bool = False, lang: str = "en") -> dict:
+def notify(result: dict, text: str, source: str, uid: str | None = None, force: bool = False, lang: str = "en") -> dict:
     """Record an alert and message linked relatives. Returns a small summary for the UI."""
     lang = lang if lang in MSG else "en"
     v = result["result"]
-    if not (force or v.get("alert_family")):
+    if not (force or v.get("alert_family")) or not valid_uid(uid):
         return {"alerted": False}
     excerpt = redact(text)
     with _lock:
-        s = _load()
+        st = _load()
+        s = _user(st, uid)
         now = time.time()
         # Collapse repeats (same excerpt within 30s) so retries or demos cannot spam relatives.
         for a in s["alerts"][-5:]:
@@ -198,14 +257,14 @@ def notify(result: dict, text: str, source: str, force: bool = False, lang: str 
         sent = 0
         if telegram_enabled():
             M = MSG[lang]
-            if source in ("call coach", "call guard"):
+            if source in ("call coach", "call guard", "on a call"):
                 body = M["call"].format(n=s["senior_name"], ex=excerpt)
             else:
                 t = alert["scam_type"]
                 body = M["msg"].format(n=s["senior_name"], label=M["labels"].get(v["verdict"], M["labels"]["unsure"]),
                                        type=(f" ({t})" if t not in ("unknown", "none") else ""), ex=excerpt)
             for m in members:
-                if len(_recent_sends) >= 6:
+                if len(_recent_sends) >= 30:  # shared cap across all users, per minute
                     break
                 try:
                     _tg("sendMessage", chat_id=m["chat_id"], text=body)
@@ -213,6 +272,6 @@ def notify(result: dict, text: str, source: str, force: bool = False, lang: str 
                 except Exception:
                     pass
         s["alerts"] = (s["alerts"] + [alert])[-MAX_ALERTS_KEPT:]
-        _save(s)
+        _save(st)
     return {"alerted": True, "alert_id": alert["id"], "telegram_sent": sent, "linked": len(members),
             "telegram": telegram_enabled(), "senior_name": s["senior_name"]}

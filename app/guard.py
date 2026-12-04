@@ -88,8 +88,8 @@ def _evaluate(s: dict) -> dict:
     return {"score": score, "cues": signals["cues"], "judged": judged}
 
 
-def process_chunk(session_id: str, data: bytes, content_type: str, filename: str, asr_language: str, ui_lang: str) -> dict:
-    s = _get(session_id)
+def process_chunk(session_id: str, data: bytes, content_type: str, filename: str, asr_language: str, ui_lang: str, uid: str | None = None) -> dict:
+    s = _get(f"{uid}:{session_id}")
     if s["audio_s"] >= MAX_AUDIO_SECONDS:
         return _response(s, {"score": 0, "cues": [], "judged": None}, "", ui_lang, limit=True)
 
@@ -106,7 +106,7 @@ def process_chunk(session_id: str, data: bytes, content_type: str, filename: str
         F = CUE_FACTS[lg]
         facts = [F[c] for c in ev["cues"] if c in F] or [F["_default"]]
         fake = {"result": {"verdict": "scam", "scam_type": "live phone call", "confidence": 1.0, "alert_family": True}}
-        s["family"] = family.notify(fake, F["_fmt"].format(f=F["_join"].join(facts)), "call guard", lang=lg)
+        s["family"] = family.notify(fake, F["_fmt"].format(f=F["_join"].join(facts)), "call guard", uid=uid, lang=lg)
     return _response(s, ev, text, ui_lang)
 
 

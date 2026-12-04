@@ -244,6 +244,12 @@ ol.steps,ul.plain{margin:0;padding-left:1.25rem;display:flex;flex-direction:colu
     <!-- CALL -->
     <section class="screen" id="s-call">
       <div><h1 data-i18n="callTitle"></h1><p class="sub" data-i18n="callSub"></p></div>
+      <div class="card" id="callTellCard">
+        <button class="btn red" id="callTell" type="button" style="min-height:64px;font-size:1.1rem"><svg class="i"><use href="#people"/></svg><span data-i18n="callTellBtn"></span></button>
+        <p class="note" style="margin:0" data-i18n="callTellHint"></p>
+        <div class="note" id="callTellNote" role="status" hidden></div>
+        <button class="btn small" id="callTellSetup" type="button" hidden data-i18n="callTellSetup"></button>
+      </div>
       <div class="seg" role="tablist" id="seg-call">
         <button type="button" role="tab" data-seg="guard" aria-selected="true"><svg class="i"><use href="#ear"/></svg><span data-i18n="segGuard"></span></button>
         <button type="button" role="tab" data-seg="coach" aria-selected="false"><svg class="i"><use href="#list"/></svg><span data-i18n="segCoach"></span></button>
@@ -303,6 +309,10 @@ ol.steps,ul.plain{margin:0;padding-left:1.25rem;display:flex;flex-direction:colu
         </div>
         <div class="note" id="noTg" hidden data-i18n="famNoTg"></div>
       </div>
+      <div class="card" id="tgHow" hidden><h2 data-i18n="tgHowTitle"></h2><p class="note" style="margin:0" data-i18n="tgHowSub"></p>
+        <ol class="steps"><li data-i18n-html="tgStep1"></li><li data-i18n-html="tgStep2"></li><li data-i18n-html="tgStep3"></li><li data-i18n-html="tgStep4"></li></ol>
+        <p class="note" style="margin:0" id="tgBotLine"></p>
+        <p class="note" style="margin:0" data-i18n-html="tgTips"></p></div>
       <div class="card"><h2 data-i18n="famGuardianView"></h2><p class="note" style="margin:0" data-i18n="famGuardianViewHint"></p><a class="btn small" id="guardianLink" href="/family" target="_blank" rel="noopener" style="text-decoration:none" data-i18n="famOpenView"></a></div>
       <div><h2 style="margin-bottom:8px" data-i18n="famAlerts"></h2><div id="alertList" style="display:flex;flex-direction:column;gap:10px"></div></div>
       <div class="card"><b data-i18n="famSeeTitle"></b><p class="note" style="margin:0" data-i18n="famSeeText"></p></div>
@@ -347,6 +357,23 @@ ol.steps,ul.plain{margin:0;padding-left:1.25rem;display:flex;flex-direction:colu
 </div>
 
 <script>
+/* Private per-phone id: keeps each user's family and alerts separate. Created once, kept in this browser. */
+(function(){
+  const K = "ss_uid"; let u = null;
+  try { u = localStorage.getItem(K); } catch (e) {}
+  if (!u || !/^[A-Za-z0-9_-]{16,64}$/.test(u)) {
+    const b = new Uint8Array(18); crypto.getRandomValues(b);
+    u = "u_" + Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem(K, u); } catch (e) {}
+  }
+  const f = window.fetch.bind(window);
+  window.fetch = (url, o) => {
+    if (typeof url === "string" && url.startsWith("/api/")) { o = Object.assign({}, o); const h = new Headers(o.headers || {}); h.set("X-User", u); o.headers = h; }
+    return f(url, o);
+  };
+})();
+</script>
+<script>
 "use strict";
 const $ = id => document.getElementById(id);
 const qs = (s, r = document) => r.querySelector(s), qsa = (s, r = document) => [...r.querySelectorAll(s)];
@@ -385,10 +412,10 @@ en:{ code:"EN", name:"English", locale:"en-MY",
  gLimit:"Stopped after 5 minutes. Start again if the call is still going.", gNeedAgree:"Please tick the box to agree first.",
  famTitle:"My family", famSub:"People who are told right away if you may be getting scammed.", famYourName:"Your name (shown in alerts)", famNamePh:"For example: Mak Cik Aminah", famGuardians:"Guardians",
  famNoGuardians:"No guardians yet.", famLinked:"Linked on Telegram", famRemove:"Remove", famRemoveSure:"Tap again to remove", famInvite:"Invite a family member",
- famInviteHelp:"Send this link to your family member. They open it and tap <b>Start</b> in Telegram.", famLinkedNow:"✓ Linked!", famNoTg:"Telegram alerts are not switched on yet. Alerts still appear on the guardian page below.",
+ famInviteHelp:"Send this link to your family member (for example by WhatsApp). On their phone, they open it and tap <b>START</b> at the bottom of the Telegram chat. This page will show ✓ Linked when it works.", famLinkedNow:"✓ Linked!", tgHowTitle:"How to link a family member on Telegram", tgHowSub:"Do this once for each person who should be told if you may be getting scammed.", tgStep1:"<b>They install Telegram</b> on their phone (free from the Play Store or App Store) and sign up with their phone number.", tgStep2:"<b>You tap “Invite a family member”</b> above, then tap <b>Share</b> or <b>Copy link</b> and send the link to them, for example on WhatsApp.", tgStep3:"<b>They open the link</b> on their phone. Telegram opens the ScamShield bot. They tap the blue <b>START</b> button at the bottom.", tgStep4:"<b>Done.</b> The bot replies “✅ You are now linked”, and their name appears under Guardians here.", tgBotIs:"Our bot on Telegram: {bot}", tgTips:"Each link works <b>once</b> and only for <b>24 hours</b>, so make a new one for each person. If the link says it is not valid, make a new one. To stop alerts, they send <b>/stop</b> to the bot.", famNoTg:"Telegram alerts are not switched on yet. Alerts still appear on the guardian page below.",
  famGuardianView:"Guardian page", famGuardianViewHint:"A family member can keep this page open on their own phone to see alerts the moment they happen.", famOpenView:"Open guardian page",
  famAlerts:"Alerts sent to your family", famNoAlerts:"No alerts so far. That is good news.", famSeeTitle:"What your family can see", famSeeText:"Only a short summary. Phone numbers and links are hidden. Anyone can leave by sending /stop to the bot.",
- src:{message:"message", "voice note":"voice note", "call coach":"Call Coach", "call guard":"Call Guard", manual:"sent by you"},
+ src:{message:"message", "voice note":"voice note", "call coach":"Call Coach", "call guard":"Call Guard", manual:"sent by you", "on a call":"on a phone call"}, callTellBtn:"Tell my guardian I'm on a suspicious call", callTellHint:"Not sure about a caller? Tap to alert your family on Telegram right away. You can stay on the line.", callTellMsg:"I am on a phone call that feels suspicious. Please call me now.", callTellNone:"Nobody is linked yet, so no one was told. Add a family guardian first.", callTellSetup:"Add a family guardian",
  moreTitle:"More", moreSub:"Your week, learning and settings.", weekTitle:"Your last 7 days on this phone", statChecks:"messages and calls checked", statScams:"scams caught", statFam:"family alerts sent",
  tipTitle:"Scam of the week", langTitle:"Language", sizeTitle:"Text size", sizes:["Normal","Large","Extra large"],
  helpTitle:"Get help", hotNsrc:"National Scam Response Centre", hotPolice:"Police emergency", hotNote:"If you already sent money, call your bank first, then 997. The first hour matters most.",
@@ -429,10 +456,10 @@ ms:{ code:"BM", name:"Bahasa Melayu", locale:"ms-MY",
  gLimit:"Dihentikan selepas 5 minit. Mula semula jika panggilan masih berjalan.", gNeedAgree:"Sila tandakan kotak untuk bersetuju dahulu.",
  famTitle:"Keluarga saya", famSub:"Orang yang dimaklumkan serta-merta jika anda mungkin ditipu.", famYourName:"Nama anda (dipaparkan dalam amaran)", famNamePh:"Contoh: Mak Cik Aminah", famGuardians:"Penjaga",
  famNoGuardians:"Belum ada penjaga.", famLinked:"Dipautkan di Telegram", famRemove:"Buang", famRemoveSure:"Ketik lagi untuk buang", famInvite:"Jemput ahli keluarga",
- famInviteHelp:"Hantar pautan ini kepada ahli keluarga anda. Mereka buka dan ketik <b>Start</b> di Telegram.", famLinkedNow:"✓ Dipautkan!", famNoTg:"Amaran Telegram belum dihidupkan. Amaran masih muncul di halaman penjaga di bawah.",
+ famInviteHelp:"Hantar pautan ini kepada ahli keluarga anda (contohnya melalui WhatsApp). Di telefon mereka, buka pautan dan ketik <b>START</b> di bahagian bawah sembang Telegram. Halaman ini akan tunjuk ✓ Dipautkan apabila berjaya.", famLinkedNow:"✓ Dipautkan!", tgHowTitle:"Cara pautkan ahli keluarga di Telegram", tgHowSub:"Buat sekali untuk setiap orang yang perlu dimaklumkan jika anda mungkin ditipu.", tgStep1:"<b>Mereka pasang Telegram</b> di telefon (percuma di Play Store atau App Store) dan daftar dengan nombor telefon mereka.", tgStep2:"<b>Anda ketik “Jemput ahli keluarga”</b> di atas, kemudian ketik <b>Kongsi</b> atau <b>Salin pautan</b> dan hantar pautan kepada mereka, contohnya di WhatsApp.", tgStep3:"<b>Mereka buka pautan</b> di telefon. Telegram akan buka bot ScamShield. Ketik butang biru <b>START</b> di bawah.", tgStep4:"<b>Siap.</b> Bot akan balas “✅ You are now linked”, dan nama mereka muncul di bawah Penjaga di sini.", tgBotIs:"Bot kami di Telegram: {bot}", tgTips:"Setiap pautan boleh digunakan <b>sekali</b> sahaja dan sah selama <b>24 jam</b>, jadi buat pautan baharu untuk setiap orang. Jika pautan dikatakan tidak sah, buat yang baharu. Untuk berhenti terima amaran, hantar <b>/stop</b> kepada bot.", famNoTg:"Amaran Telegram belum dihidupkan. Amaran masih muncul di halaman penjaga di bawah.",
  famGuardianView:"Halaman penjaga", famGuardianViewHint:"Ahli keluarga boleh biarkan halaman ini terbuka pada telefon sendiri untuk melihat amaran sebaik sahaja ia berlaku.", famOpenView:"Buka halaman penjaga",
  famAlerts:"Amaran yang dihantar kepada keluarga", famNoAlerts:"Belum ada amaran. Itu berita baik.", famSeeTitle:"Apa yang keluarga boleh lihat", famSeeText:"Hanya ringkasan pendek. Nombor telefon dan pautan disembunyikan. Sesiapa boleh keluar dengan menghantar /stop kepada bot.",
- src:{message:"mesej", "voice note":"nota suara", "call coach":"Jurulatih Panggilan", "call guard":"Pengawal Panggilan", manual:"dihantar oleh anda"},
+ src:{message:"mesej", "voice note":"nota suara", "call coach":"Jurulatih Panggilan", "call guard":"Pengawal Panggilan", manual:"dihantar oleh anda", "on a call":"dalam panggilan telefon"}, callTellBtn:"Beritahu penjaga: saya dalam panggilan mencurigakan", callTellHint:"Ragu-ragu dengan pemanggil? Ketik untuk maklumkan keluarga di Telegram serta-merta. Anda boleh terus dalam talian.", callTellMsg:"Saya sedang dalam panggilan telefon yang mencurigakan. Tolong telefon saya sekarang.", callTellNone:"Belum ada sesiapa dipautkan, jadi tiada siapa dimaklumkan. Tambah penjaga keluarga dahulu.", callTellSetup:"Tambah penjaga keluarga",
  moreTitle:"Lagi", moreSub:"Minggu anda, pembelajaran dan tetapan.", weekTitle:"7 hari lepas pada telefon ini", statChecks:"mesej dan panggilan disemak", statScams:"penipuan dikesan", statFam:"amaran keluarga dihantar",
  tipTitle:"Penipuan minggu ini", langTitle:"Bahasa", sizeTitle:"Saiz teks", sizes:["Biasa","Besar","Sangat besar"],
  helpTitle:"Dapatkan bantuan", hotNsrc:"Pusat Respons Scam Kebangsaan", hotPolice:"Kecemasan polis", hotNote:"Jika anda sudah hantar wang, hubungi bank anda dahulu, kemudian 997. Jam pertama paling penting.",
@@ -473,10 +500,10 @@ zh:{ code:"中", name:"中文", locale:"zh-CN",
  gLimit:"5 分钟后已停止。如果通话还在继续，请重新开始。", gNeedAgree:"请先勾选同意。",
  famTitle:"我的家人", famSub:"当您可能被骗时，会马上收到通知的人。", famYourName:"您的名字(会显示在提醒中)", famNamePh:"例如：Aminah 阿姨", famGuardians:"守护者",
  famNoGuardians:"还没有守护者。", famLinked:"已绑定 Telegram", famRemove:"移除", famRemoveSure:"再点一次确认移除", famInvite:"邀请家人",
- famInviteHelp:"把这个链接发给您的家人。他们打开后，在 Telegram 里点 <b>Start</b>。", famLinkedNow:"✓ 已绑定！", famNoTg:"Telegram 提醒尚未开启。提醒仍会显示在下面的守护者页面。",
+ famInviteHelp:"把这个链接发给您的家人(例如通过 WhatsApp)。他们在手机上打开链接，然后点 Telegram 聊天底部的 <b>START</b>。成功后，这里会显示 ✓ 已绑定。", famLinkedNow:"✓ 已绑定！", tgHowTitle:"如何在 Telegram 绑定家人", tgHowSub:"每位需要在您可能被骗时收到通知的家人，都做一次。", tgStep1:"<b>家人安装 Telegram</b>(在 Play Store 或 App Store 免费下载)，并用手机号码注册。", tgStep2:"<b>您点上面的「邀请家人」</b>，再点<b>分享</b>或<b>复制链接</b>，把链接发给家人，例如用 WhatsApp。", tgStep3:"<b>家人在手机上打开链接</b>，Telegram 会打开 ScamShield 机器人。点底部蓝色的 <b>START</b> 按钮。", tgStep4:"<b>完成。</b>机器人会回复「✅ You are now linked」，家人的名字会出现在这里的「守护者」下面。", tgBotIs:"我们的 Telegram 机器人：{bot}", tgTips:"每个链接只能用<b>一次</b>，有效期 <b>24 小时</b>，所以每位家人要用新的链接。如果显示链接无效，请重新生成。家人想停止接收提醒，只需向机器人发送 <b>/stop</b>。", famNoTg:"Telegram 提醒尚未开启。提醒仍会显示在下面的守护者页面。",
  famGuardianView:"守护者页面", famGuardianViewHint:"家人可以在自己的手机上一直打开此页面，警报发生时马上看到。", famOpenView:"打开守护者页面",
  famAlerts:"已发给家人的提醒", famNoAlerts:"目前没有提醒。这是好消息。", famSeeTitle:"家人能看到什么", famSeeText:"只有简短摘要。电话号码和链接都会隐藏。任何人都可以向机器人发送 /stop 退出。",
- src:{message:"信息", "voice note":"语音", "call coach":"通话助手", "call guard":"通话守卫", manual:"您手动发送"},
+ src:{message:"信息", "voice note":"语音", "call coach":"通话助手", "call guard":"通话守卫", manual:"您手动发送", "on a call":"正在通话"}, callTellBtn:"通知守护者：我正在接可疑电话", callTellHint:"对来电者有疑虑？点一下，马上通过 Telegram 通知家人。您可以继续通话。", callTellMsg:"我正在接一通可疑的电话，请马上打给我。", callTellNone:"还没有绑定任何家人，所以没有人收到通知。请先添加家人守护者。", callTellSetup:"添加家人守护者",
  moreTitle:"更多", moreSub:"您的本周情况、防骗知识和设置。", weekTitle:"此手机最近 7 天", statChecks:"检查过的信息和电话", statScams:"拦截的诈骗", statFam:"已发出的家人提醒",
  tipTitle:"本周诈骗手法", langTitle:"语言", sizeTitle:"文字大小", sizes:["标准","大","特大"],
  helpTitle:"寻求帮助", hotNsrc:"国家反诈骗中心(NSRC)", hotPolice:"警察紧急电话", hotNote:"如果您已经转账，请先致电银行，再拨打 997。最初的一小时最关键。",
@@ -661,6 +688,17 @@ function showResult(d){
   $("vTell").hidden = v.verdict === "safe"; famNote($("vFam"), d.family);
   box.hidden = false; box.scrollIntoView({block: "start", behavior: "smooth"});
 }
+$("callTell").onclick = async () => {
+  const btn = $("callTell"), note = $("callTellNote"); btn.disabled = true; $("callTellSetup").hidden = true;
+  try {
+    const f = await postJSON("/api/family/alert", {text: T.callTellMsg, verdict: "suspicious", scam_type: "live phone call", lang, source: "call"});
+    addHist("call", "suspicious", T.callTellMsg, f && f.telegram_sent > 0);
+    if (f && f.telegram && f.linked === 0) { note.hidden = false; note.textContent = T.callTellNone; $("callTellSetup").hidden = false; }
+    else famNote(note, f);
+  } catch (e) { note.hidden = false; note.textContent = e.message; }
+  setTimeout(() => { btn.disabled = false; }, 30000);   // the server also ignores repeats within 30 seconds
+};
+$("callTellSetup").onclick = () => go("family");
 function famNote(node, f){
   if (!f || !f.alerted) { node.hidden = true; return; }
   node.hidden = false; node.textContent = f.telegram_sent > 0 ? T.famSent : f.telegram && f.linked === 0 ? T.famRecorded : T.famSaved;
@@ -815,8 +853,8 @@ async function loadFamily(){
     rm.onclick = async () => { if (!armed) { armed = true; rm.textContent = T.famRemoveSure; setTimeout(() => { armed = false; rm.textContent = T.famRemove; }, 3000); return; } await fetch("/api/family/member/" + m.id, {method: "DELETE"}); loadFamily(); };
     row.append(el("span", "avatar", (m.name || "?").trim().charAt(0).toUpperCase()), mid, rm); box.append(row);
   });
-  $("noTg").hidden = famInfo.telegram.enabled; $("inviteBtn").hidden = !famInfo.telegram.enabled;
-  $("guardianLink").href = "/family?lang=" + lang;
+  $("noTg").hidden = famInfo.telegram.enabled; $("inviteBtn").hidden = !famInfo.telegram.enabled; $("tgHow").hidden = !famInfo.telegram.enabled; $("tgBotLine").innerHTML = famInfo.telegram.bot ? T.tgBotIs.replace("{bot}", "<b>@" + famInfo.telegram.bot + "</b>") : "";
+  $("guardianLink").href = "/family?lang=" + lang + (famInfo.watch ? "&w=" + encodeURIComponent(famInfo.watch) : "");
   renderHome(); loadAlerts();
 }
 async function loadAlerts(){

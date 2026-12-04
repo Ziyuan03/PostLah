@@ -94,6 +94,23 @@ body:not(.red) .status{background:var(--surface);border:2px solid var(--line)}
 </main>
 
 <script>
+/* Private per-phone id: keeps each user's family and alerts separate. Created once, kept in this browser. */
+(function(){
+  const K = "ss_uid"; let u = null;
+  try { u = localStorage.getItem(K); } catch (e) {}
+  if (!u || !/^[A-Za-z0-9_-]{16,64}$/.test(u)) {
+    const b = new Uint8Array(18); crypto.getRandomValues(b);
+    u = "u_" + Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem(K, u); } catch (e) {}
+  }
+  const f = window.fetch.bind(window);
+  window.fetch = (url, o) => {
+    if (typeof url === "string" && url.startsWith("/api/")) { o = Object.assign({}, o); const h = new Headers(o.headers || {}); h.set("X-User", u); o.headers = h; }
+    return f(url, o);
+  };
+})();
+</script>
+<script>
 const $ = id => document.getElementById(id);
 let C = null, lang = "en", idx = 0, answers = {}, last = null, audioEl = null;
 let saved = null; try { saved = localStorage.getItem("cc-lang"); } catch (e) {}

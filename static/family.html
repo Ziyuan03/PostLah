@@ -54,22 +54,34 @@ h1{margin:0;font-size:1.6rem} .sub{color:var(--muted);margin:2px 0 0;font-size:1
 </main>
 
 <script>
+/* Guardian page: read alerts with the private link (?w=...) shared by the person being protected. */
+(function(){
+  const w = new URLSearchParams(location.search).get("w"); let u = null;
+  try { u = localStorage.getItem("ss_uid"); } catch (e) {}
+  const f = window.fetch.bind(window);
+  window.fetch = (url, o) => {
+    if (typeof url === "string" && url.startsWith("/api/")) { o = Object.assign({}, o); const h = new Headers(o.headers || {}); if (w) h.set("X-Watch", w); if (u) h.set("X-User", u); o.headers = h; }
+    return f(url, o);
+  };
+})();
+</script>
+<script>
 const $ = id => document.getElementById(id);
 const L = {
  en:{title:"Family view", sub:"Alerts appear here the moment ScamShield sees a likely scam for the person you protect.", soundOn:"🔔 Turn on alert sound", soundOff:"🔕 Turn off alert sound", clear:"Clear alerts",
      empty:"No alerts yet. This page checks every 3 seconds.", foot:"Alerts show a short summary with numbers and links hidden. Scam hotline in Malaysia: 997.", watching:"Watching…", protecting:"Protecting {n}",
      linked:"{n} linked on Telegram", noTg:" · Telegram not set up (alerts show here)", lost:"Connection lost, retrying…", head:"🚨 {n} may be getting a scam",
-     lab:{scam:"Likely SCAM", suspicious:"Suspicious", unsure:"Unclear"}, via:"via", src:{message:"message", "voice note":"voice note", "call coach":"Call Coach", "call guard":"Call Guard", manual:"sent by them"},
+     lab:{scam:"Likely SCAM", suspicious:"Suspicious", unsure:"Unclear"}, via:"via", src:{message:"message", "voice note":"voice note", "call coach":"Call Coach", "call guard":"Call Guard", manual:"sent by them", "on a call":"on a phone call"},
      todo:"👉 Call {n} now. Ask them NOT to send money or share any OTP/TAC.", tg:"Also sent on Telegram to: ", ago:{s:"{n}s ago", m:"{n} min ago"}},
  ms:{title:"Paparan keluarga", sub:"Amaran muncul di sini sebaik sahaja ScamShield nampak kemungkinan penipuan untuk orang yang anda lindungi.", soundOn:"🔔 Hidupkan bunyi amaran", soundOff:"🔕 Matikan bunyi amaran", clear:"Kosongkan amaran",
      empty:"Belum ada amaran. Halaman ini menyemak setiap 3 saat.", foot:"Amaran menunjukkan ringkasan pendek dengan nombor dan pautan disembunyikan. Talian penipuan Malaysia: 997.", watching:"Memantau…", protecting:"Melindungi {n}",
      linked:"{n} dipautkan di Telegram", noTg:" · Telegram belum disediakan (amaran dipaparkan di sini)", lost:"Sambungan terputus, mencuba semula…", head:"🚨 {n} mungkin sedang ditipu",
-     lab:{scam:"Kemungkinan PENIPUAN", suspicious:"Mencurigakan", unsure:"Tidak jelas"}, via:"melalui", src:{message:"mesej", "voice note":"nota suara", "call coach":"Jurulatih Panggilan", "call guard":"Pengawal Panggilan", manual:"dihantar oleh mereka"},
+     lab:{scam:"Kemungkinan PENIPUAN", suspicious:"Mencurigakan", unsure:"Tidak jelas"}, via:"melalui", src:{message:"mesej", "voice note":"nota suara", "call coach":"Jurulatih Panggilan", "call guard":"Pengawal Panggilan", manual:"dihantar oleh mereka", "on a call":"dalam panggilan telefon"},
      todo:"👉 Telefon {n} sekarang. Minta mereka JANGAN hantar wang atau kongsi OTP/TAC.", tg:"Juga dihantar di Telegram kepada: ", ago:{s:"{n}s lalu", m:"{n} min lalu"}},
  zh:{title:"家人页面", sub:"当 ScamShield 发现您所守护的人可能被骗时，警报会马上显示在这里。", soundOn:"🔔 开启提示音", soundOff:"🔕 关闭提示音", clear:"清除提醒",
      empty:"目前没有提醒。此页面每 3 秒自动检查一次。", foot:"提醒只显示简短摘要，电话号码和链接已隐藏。马来西亚反诈骗热线：997。", watching:"监控中…", protecting:"正在守护 {n}",
      linked:"已绑定 {n} 位 Telegram 守护者", noTg:" · 尚未设置 Telegram(提醒会显示在这里)", lost:"连接中断，正在重试…", head:"🚨 {n} 可能正在被骗",
-     lab:{scam:"疑似诈骗", suspicious:"可疑", unsure:"不明确"}, via:"来源：", src:{message:"信息", "voice note":"语音", "call coach":"通话助手", "call guard":"通话守卫", manual:"对方手动发送"},
+     lab:{scam:"疑似诈骗", suspicious:"可疑", unsure:"不明确"}, via:"来源：", src:{message:"信息", "voice note":"语音", "call coach":"通话助手", "call guard":"通话守卫", manual:"对方手动发送", "on a call":"正在通话"},
      todo:"👉 请马上联系 {n}。叫他/她不要转账，也不要透露任何验证码(OTP/TAC)。", tg:"同时已通过 Telegram 通知：", ago:{s:"{n} 秒前", m:"{n} 分钟前"}},
 };
 const norm = l => { l = (l || "").toLowerCase(); return l.startsWith("ms") ? "ms" : l.startsWith("zh") ? "zh" : l.startsWith("en") ? "en" : null; };

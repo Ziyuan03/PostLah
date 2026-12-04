@@ -34,7 +34,7 @@ _calls = deque()
 
 def _load(path: Path, default):
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return default
 
@@ -60,7 +60,7 @@ def add_cost(rm: float) -> None:
     with _lock:
         _state["spent_rm"] += rm
         _state["calls"] += 1
-        _SPEND_FILE.write_text(json.dumps(_state))
+        _SPEND_FILE.write_text(json.dumps(_state), encoding="utf-8")
 
 
 def chat_cost(model: str, usage) -> float:
@@ -106,4 +106,4 @@ def cache_get(key: str):
 def cache_put(key: str, value: dict) -> None:
     with _lock:
         _cache[key] = value
-        _CACHE_FILE.write_text(json.dumps(_cache))
+        _CACHE_FILE.write_text(json.dumps(_cache), encoding="utf-8")

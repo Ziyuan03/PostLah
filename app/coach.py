@@ -130,7 +130,7 @@ def level_for(answers: dict) -> str:
     return "amber" if yes else "green"
 
 
-def assess(answers: dict, lang: str) -> dict:
+def assess(answers: dict, lang: str, uid: str | None = None) -> dict:
     lang = lang if lang in TEXT else "en"
     clean = {k: bool(answers.get(k)) for k in IDS if k in answers}
     level = level_for(clean)
@@ -144,5 +144,5 @@ def assess(answers: dict, lang: str) -> dict:
         F = FACTS[lang]
         facts = F["_join"].join(F[k] for k in yes) or F["_default"]
         fake = {"result": {"verdict": "scam", "scam_type": "live phone call", "confidence": 1.0, "alert_family": True}}
-        out["family"] = family.notify(fake, F["_fmt"].format(f=facts), "call coach", lang=lang)
+        out["family"] = family.notify(fake, F["_fmt"].format(f=facts), "call coach", uid=uid, lang=lang)
     return out
