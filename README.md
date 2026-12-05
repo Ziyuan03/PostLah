@@ -8,20 +8,60 @@ ScamShield is a multilingual scam-protection web app for Malaysians. It checks s
 |---|---|
 | **Live demo** | https://scamshield-7agd.onrender.com |
 | **Demo video** | [Watch on Google Drive](https://drive.google.com/file/d/1mgCzJUh3u8-Twrwn6egKW-u4zwyucqYm/view?usp=sharing) |
-| **App flow** | One-page overview of how the app works, for judges: `docs/app-flow.png` |
+| **App flow** | [One-page overview](docs/app-flow.png) of how the app works |
 
 > The live demo runs on free hosting and can take 30 to 60 seconds to wake up on the first visit. Use Chrome so the microphone works.
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/1-home.png" width="180" alt="Home"><br><sub><b>Home</b><br>Big, labelled tabs</sub></td>
+    <td align="center"><img src="docs/screens/2-check.png" width="180" alt="Check"><br><sub><b>Check</b><br>A fake parcel SMS, flagged red</sub></td>
+    <td align="center"><img src="docs/screens/3-call.png" width="180" alt="Call"><br><sub><b>Call</b><br>Call Guard and Call Coach</sub></td>
+    <td align="center"><img src="docs/screens/4-family.png" width="180" alt="Family"><br><sub><b>Family</b><br>Invite guardians on Telegram</sub></td>
+    <td align="center"><img src="docs/screens/5-more.png" width="180" alt="More"><br><sub><b>More</b><br>Language, text size, hotlines</sub></td>
+  </tr>
+</table>
+
 ## Contents
 
-[Who it is for](#who-it-is-for) · [The problem](#the-problem) · [Features](#features) · [How it works](#how-it-works) · [Results](#results) · [Limitations](#limitations) · [Privacy and cost safety](#privacy-and-cost-safety) · [Getting started](#getting-started) · [Deployment](#deployment) · [Project structure](#project-structure) · [Testing](#testing) · [Built with](#built-with)
+- [Try it in 30 seconds](#try-it-in-30-seconds)
+- [Why ScamShield](#why-scamshield)
+- [Who it is for](#who-it-is-for)
+- [The problem](#the-problem)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Results](#results)
+- [Limitations](#limitations)
+- [Privacy and cost safety](#privacy-and-cost-safety)
+- [Run it yourself](#run-it-yourself)
+- [Built with](#built-with)
+
+## Try it in 30 seconds
+
+Open the [live demo](https://scamshield-7agd.onrender.com), go to **Check**, and paste one of these:
+
+| Paste this | You should see |
+|---|---|
+| `POS LAJU: Your parcel MY88231 is held due to unpaid customs fee RM2.90. Pay within 12 hours or it will be returned: http://pos-laju-my.top/pay` | **Red**: a fake parcel scam, with what to do next |
+| `【Touch n Go】您的电子钱包被冻结，请点击 http://tng-ewallet.vip/unlock 验证身份，否则24小时内永久关闭。` | **Red**, with the whole answer in Chinese (switch the language to 中文 first) |
+| `Maybank2u: Your TAC is 771203. Valid for 3 minutes. Do not share it with anyone.` | **Green**: a normal message is not flagged |
+
+On the **Call** tab, tap **Call Coach** for the five-question check, or open `?demo=1` to watch Call Guard react to a recorded fake-police call.
+
+## Why ScamShield
+
+- **For everyone, not just the tech-savvy:** big type, five labelled icons, spoken answers, voice input.
+- **Works in the moment of pressure:** Call Guard flags a fake-police call within seconds, and Call Coach works even when the AI is busy.
+- **Family is part of the protection:** a red result alerts linked relatives on Telegram, with phone numbers and links hidden.
+- **Three languages end to end:** the screens, the AI's explanation, the spoken warning and the family alert all follow the user's language.
+- **Honest by design:** it never says "100% safe", and the limits are listed below.
 
 ## Who it is for
 
-**Anyone in Malaysia with a phone, and the family who worry about them.** Scammers target everyone: students, workers, parents and retirees. The app works for all of them, in English, Bahasa Melayu or 中文.
+**Anyone in Malaysia with a phone, and the family who worry about them.** Scammers target everyone: students, workers, parents and retirees.
 
 - **Everyone:** paste or screenshot a message you are unsure about and get a clear answer before you click or pay.
-- **Older people and first-time smartphone users:** the app does not assume technical skill. It has big type, five labelled icons, spoken answers, and voice input with no typing.
+- **Older people and first-time smartphone users:** the app does not assume technical skill.
 - **Families:** link a parent, grandparent or relative so you are told right away if they may be getting scammed, even when you are not beside them.
 
 ## The problem
@@ -101,7 +141,7 @@ These results come from test sets the team wrote, so they show the app works on 
 - A spend cap (`BUDGET_RM`), an answer cache, a per-minute call limit, silent-audio skipping and a 5-minute cap per call protect the API credit.
 - Secrets live in environment variables. `.env` and `data/` are excluded from git.
 
-## Getting started
+## Run it yourself
 
 Requires Python 3.12 or newer and an ILMU API key.
 
@@ -113,12 +153,10 @@ cp .env.example .env      # add ILMU_API_KEY (and optionally TELEGRAM_BOT_TOKEN)
 .venv/bin/uvicorn app.main:app --port 8000
 ```
 
-Open http://localhost:8000.
+Open http://localhost:8000. Add `?lang=zh`, `?lang=ms` or `?lang=en` to set the language, and `?demo=1` to show recorded demo calls on the Call Guard screen.
 
-- `?lang=zh`, `?lang=ms` or `?lang=en` sets the language.
-- `?demo=1` shows recorded demo calls on the Call Guard screen, for presentations.
-
-### Environment variables
+<details>
+<summary><b>Environment variables</b></summary>
 
 | Variable | Required | Purpose |
 |---|---|---|
@@ -128,7 +166,10 @@ Open http://localhost:8000.
 | `MAX_CALLS_PER_MIN` | No | Paid-call limit per minute (default 40) |
 | `ILMU_MODEL` | No | Chat model (default `ilmu-mini-v3.3`) |
 
-## Deployment
+</details>
+
+<details>
+<summary><b>Deployment (Render)</b></summary>
 
 Deployed on Render as a Python web service.
 
@@ -138,7 +179,10 @@ Deployed on Render as a Python web service.
 
 A Telegram bot token can run on only one server at a time. Do not reuse the production token locally.
 
-## Project structure
+</details>
+
+<details>
+<summary><b>Project structure</b></summary>
 
 ```
 app/
@@ -154,10 +198,14 @@ static/
   app.html      the app (single page: Home, Check, Call, Family, More)
   family.html   the page a relative keeps open
   demo/         recorded demo calls
+docs/           app-flow overview and screenshots
 tests/          offline rules, live evaluation, stress test, call simulator
 ```
 
-## Testing
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
 
 ```bash
 python tests/test_signals.py                       # offline rule checks
@@ -165,6 +213,8 @@ python tests/eval.py                               # live model, 27 messages
 python tests/stress.py <folder-of-test-images>     # links, screenshots, calls, abuse, burst
 python tests/guard_sim.py <wav> <lang> [realtime]  # replay a call in 4 s pieces
 ```
+
+</details>
 
 ## Built with
 
